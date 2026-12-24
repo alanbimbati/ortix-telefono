@@ -1,3 +1,22 @@
 # Ortix Telefono
 
-Rubrica, telefonate e blocco spam per Android, con dati locali sincronizzabili con Syncthing.
+App Android libera per telefonate e rubrica, in italiano, con blocco spam sul telefono e dati sincronizzabili con Syncthing. Nome provvisorio. Non usa servizi Google e non ha il permesso Internet.
+
+**Opera modificata.** Deriva da [Fossify Phone](https://github.com/FossifyOrg/Phone), [Contacts](https://github.com/FossifyOrg/Contacts) e [commons](https://github.com/FossifyOrg/commons), a loro volta derivati da Simple Mobile Tools. Modifiche del 2026: le due app riunite in una, filtro antispam, sincronizzazione, chiamate di emergenza dirette. Fossify non risponde di questa versione. Crediti originali in `crediti/`.
+
+Licenza: [GPL-3.0](LICENSE).
+
+- [Intento, criteri e tabella delle funzioni](docs/INTENTO.md)
+- [Blocco spam](docs/ANTISPAM.md)
+- [Sincronizzazione](docs/SINCRONIA.md)
+- [Prove](docs/PROVE.md)
+
+## Compilare
+
+```
+./gradlew :nucleo:test
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
+```
+
+La release si firma se esiste `~/.config/ortix-telefono/keystore.properties` (oppure il file indicato da `ORTIX_KEYSTORE_PROPERTIES`), con `keyAlias`, `keyPassword`, `storeFile`, `storePassword`. Chiave e password non stanno nel repo.
