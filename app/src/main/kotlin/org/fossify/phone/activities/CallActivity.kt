@@ -27,6 +27,9 @@ import androidx.core.view.setPadding
 import androidx.core.view.updatePadding
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
+import it.ortix.telefono.antispam.FiltroChiamate
+import it.ortix.telefono.nucleo.Azione
+import it.ortix.telefono.ui.RisposteSms
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.*
 import org.fossify.commons.models.SimpleListItem
@@ -738,6 +741,16 @@ class CallActivity : SimpleActivity() {
 
     private fun callRinging() {
         binding.incomingCallHolder.beVisible()
+        val chiamata = CallManager.getPrimaryCall() ?: return
+        val numero = chiamata.details?.handle?.schemeSpecificPart
+        val decisione = FiltroChiamate.decisione(numero)?.takeIf { it.azione != Azione.CONSENTI }
+        binding.callSpamWarning.beVisibleIf(decisione != null)
+        if (decisione != null) {
+            binding.callSpamWarning.text = "Possibile spam\n" + listOf(decisione.motivo.testo, decisione.dettaglio).filter { it.isNotBlank() }.joinToString(" · ")
+        }
+        binding.callReplySms.beVisibleIf(!numero.isNullOrEmpty() && chiamata.hasCapability(Call.Details.CAPABILITY_RESPOND_VIA_TEXT))
+        binding.callReplySms.setTextColor(getProperTextColor())
+        binding.callReplySms.setOnClickListener { RisposteSms.scegli(this) { CallManager.rejectWithText(it) } }
     }
 
     private fun callStarted() {

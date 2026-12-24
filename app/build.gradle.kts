@@ -50,14 +50,17 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+        resValues = true
         compose = true
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            resValue("string", "tipo_conto", project.property("APP_ID").toString() + ".debug.conto")
         }
         release {
+            resValue("string", "tipo_conto", project.property("APP_ID").toString() + ".conto")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -124,4 +127,6 @@ dependencies {
     implementation(libs.eventbus)
     implementation(libs.libphonenumber)
     implementation(libs.geocoder)
+    implementation(libs.ez.vcard)
+    implementation(libs.material)
 }

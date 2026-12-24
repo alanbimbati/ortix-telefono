@@ -93,6 +93,16 @@ object Vcard {
         return out.toString().toByteArray()
     }
 
+    /** vCard per l'esportazione, senza le informazioni di unione. */
+    fun semplice(c: Contatto): ByteArray {
+        val out = StringBuilder()
+        piega("BEGIN:VCARD", out); piega("VERSION:3.0", out); piega("FN:" + Contatto.esc(c.nomeVisibile()), out)
+        if (c.nome.vuoto) piega("N:" + Contatto.esc(c.nomeVisibile()) + ";;;;", out)
+        c.campi().toSortedMap().values.forEach { piega(it, out) }
+        piega("END:VCARD", out)
+        return out.toString().toByteArray()
+    }
+
     private fun visti(v: Visti) = v.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }
     private fun leggiVisti(s: String): Visti = s.split(',').mapNotNull {
         val u = it.lastIndexOf('=')

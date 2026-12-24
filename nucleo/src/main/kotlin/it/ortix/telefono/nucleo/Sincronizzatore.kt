@@ -35,11 +35,16 @@ class Stato(private val radice: File) {
     private val ombre = File(radice, "ombre").apply { mkdirs() }
     private val memoria = HashMap<String, Doc>()
 
+    /** Vero se uno stato salvato non si legge più: chi usa la classe deve cambiare identificativo del dispositivo. */
+    var rovinato = false
+        private set
+
     private fun nome(uid: String) = RigaVcard.impronta(uid) + ".vcf"
 
     init {
         doc.listFiles().orEmpty().filter { it.name.endsWith(".vcf") }.forEach { f ->
-            runCatching { Vcard.leggi(f.readBytes()) }.getOrNull()?.let { l -> l.uid?.let { memoria[it] = l.doc } }
+            val letto = runCatching { Vcard.leggi(f.readBytes()) }.getOrNull()
+            if (letto?.uid != null) memoria[letto.uid] = letto.doc else { rovinato = true; f.renameTo(File(f.path + ".rovinato")) }
         }
     }
 

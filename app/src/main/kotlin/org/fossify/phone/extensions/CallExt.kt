@@ -5,6 +5,7 @@ import android.content.Intent
 import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
+import it.ortix.telefono.Uscita
 import org.fossify.commons.R
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.dialogs.CallConfirmationDialog
@@ -27,6 +28,7 @@ fun SimpleActivity.startCallIntent(
     recipient: String,
     forceSimSelector: Boolean = false
 ) {
+    if (Uscita.emergenza(this, recipient)) return
     if (isDefaultDialer()) {
         getHandleToUse(
             intent = null,
@@ -45,6 +47,7 @@ fun SimpleActivity.startCallWithConfirmationCheck(
     name: String,
     forceSimSelector: Boolean = false
 ) {
+    if (Uscita.emergenza(this, recipient)) return
     if (config.showCallConfirmation) {
         CallConfirmationDialog(this, name) {
             startCallIntent(recipient, forceSimSelector)
@@ -60,10 +63,10 @@ fun SimpleActivity.startCallWithConfirmationCheck(contact: Contact) {
             activity = this,
             callee = contact.getNameToDisplay()
         ) {
-            initiateCall(contact) { launchCallIntent(it) }
+            initiateCall(contact) { startCallIntent(it) }
         }
     } else {
-        initiateCall(contact) { launchCallIntent(it) }
+        initiateCall(contact) { startCallIntent(it) }
     }
 }
 
@@ -119,6 +122,8 @@ fun SimpleActivity.getHandleToUse(
                 defaultHandle != null -> callback(defaultHandle)
                 else -> showSelectSimDialog(phoneNumber, callback)
             }
+        } else {
+            callback(null)
         }
     }
 }

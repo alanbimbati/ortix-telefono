@@ -40,7 +40,7 @@
     </queries>
 
     <application
-        android:name="org.fossify.commons.FossifyApp"
+        android:name="it.ortix.telefono.OrtixApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/niente_backup"
         android:supportsRtl="true"
@@ -178,7 +178,7 @@
         </service>
 
         <service
-            android:name="org.fossify.phone.services.SimpleCallScreeningService"
+            android:name="it.ortix.telefono.antispam.FiltroChiamate"
             android:exported="true"
             android:permission="android.permission.BIND_SCREENING_SERVICE">
             <intent-filter>
@@ -191,23 +191,27 @@
             android:enabled="true"
             android:exported="false" />
 
+        <activity android:name="it.ortix.telefono.ui.SpamActivity" android:exported="false" android:label="Blocco spam" android:configChanges="orientation|screenSize" />
+        <activity android:name="it.ortix.telefono.ui.OrganizzaActivity" android:exported="false" android:label="Organizza contatti" android:configChanges="orientation|screenSize" />
+        <activity android:name="it.ortix.telefono.ui.SincroniaActivity" android:exported="false" android:label="Sincronizzazione" android:configChanges="orientation|screenSize" />
+        <activity android:name="it.ortix.telefono.ui.InfoActivity" android:exported="false" android:label="Informazioni" />
 
+        <service android:name="it.ortix.telefono.sync.ServizioSincronia" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <service android:name="it.ortix.telefono.sync.ServizioConto" android:exported="false">
+            <intent-filter>
+                <action android:name="android.accounts.AccountAuthenticator" />
+            </intent-filter>
+            <meta-data android:name="android.accounts.AccountAuthenticator" android:resource="@xml/conto" />
+        </service>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+        <service android:name="it.ortix.telefono.sync.ServizioSync" android:exported="false">
+            <intent-filter>
+                <action android:name="android.content.SyncAdapter" />
+            </intent-filter>
+            <meta-data android:name="android.content.SyncAdapter" android:resource="@xml/sincronia" />
+            <meta-data android:name="android.provider.CONTACTS_STRUCTURE" android:resource="@xml/contatti" />
+        </service>
 
     </application>
 </manifest>

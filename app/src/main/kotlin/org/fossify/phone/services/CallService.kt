@@ -1,10 +1,13 @@
 package org.fossify.phone.services
 
+import android.content.Context
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
+import it.ortix.telefono.antispam.Emergenza
 import org.fossify.commons.extensions.canUseFullScreenIntent
 import org.fossify.commons.extensions.hasPermission
+import org.fossify.commons.helpers.MyContextWrapper
 import org.fossify.commons.helpers.PERMISSION_POST_NOTIFICATIONS
 import org.fossify.phone.activities.CallActivity
 import org.fossify.phone.extensions.config
@@ -31,6 +34,8 @@ class CallService : InCallService() {
         }
     }
 
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(MyContextWrapper(base).wrap(base, "it"))
+
     override fun onCallAdded(call: Call) {
         super.onCallAdded(call)
         CallManager.onCallAdded(call)
@@ -41,6 +46,9 @@ class CallService : InCallService() {
         // Incoming (unlocked): if user opted in, low priority ➜ manual activity start, otherwise high priority (FSI)
         // Outgoing (unlocked): low priority ➜ manual activity start
         val isIncoming = !call.isOutgoing()
+        if (!isIncoming) runCatching {
+            if (Emergenza.numero(this, call.details?.handle?.schemeSpecificPart)) Emergenza.segna(this)
+        }
         val isDeviceLocked = !powerManager.isInteractive || keyguardManager.isDeviceLocked
         val lowPriority = when {
             isIncoming && isDeviceLocked -> false

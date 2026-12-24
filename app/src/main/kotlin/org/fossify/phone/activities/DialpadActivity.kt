@@ -20,7 +20,10 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import it.ortix.telefono.Uscita
+import it.ortix.telefono.nucleo.T9
 import org.fossify.commons.extensions.applyColorFilter
+import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.checkAppSideloading
 import org.fossify.commons.extensions.getColorStateList
@@ -30,14 +33,12 @@ import org.fossify.commons.extensions.getMyContactsCursor
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.isDefaultDialer
-import org.fossify.commons.extensions.normalizeString
 import org.fossify.commons.extensions.onTextChangeListener
 import org.fossify.commons.extensions.performHapticFeedback
 import org.fossify.commons.extensions.updateTextColors
 import org.fossify.commons.extensions.value
 import org.fossify.commons.extensions.viewBinding
 import org.fossify.commons.helpers.ContactsHelper
-import org.fossify.commons.helpers.KeypadHelper
 import org.fossify.commons.helpers.LOWER_ALPHA_INT
 import org.fossify.commons.helpers.MyContactsContentProvider
 import org.fossify.commons.helpers.NavigationIcon
@@ -76,18 +77,6 @@ class DialpadActivity : SimpleActivity() {
     private val pressedKeys = mutableSetOf<Char>()
 
     private var hasRussianLocale = false
-    private val russianCharsMap by lazy {
-        hashMapOf(
-            'а' to 2, 'б' to 2, 'в' to 2, 'г' to 2,
-            'д' to 3, 'е' to 3, 'ё' to 3, 'ж' to 3, 'з' to 3,
-            'и' to 4, 'й' to 4, 'к' to 4, 'л' to 4,
-            'м' to 5, 'н' to 5, 'о' to 5, 'п' to 5,
-            'р' to 6, 'с' to 6, 'т' to 6, 'у' to 6,
-            'ф' to 7, 'х' to 7, 'ц' to 7, 'ч' to 7,
-            'ш' to 8, 'щ' to 8, 'ъ' to 8, 'ы' to 8,
-            'ь' to 9, 'э' to 9, 'ю' to 9, 'я' to 9
-        )
-    }
 
     @Suppress("LongMethod")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -313,22 +302,9 @@ class DialpadActivity : SimpleActivity() {
         (binding.dialpadList.adapter as? ContactsAdapter)?.finishActMode()
 
         val filtered = allContacts.filter { contact ->
-            var convertedName = KeypadHelper.convertKeypadLettersToDigits(
-                contact.name.normalizeString()
-            ).filterNot { it.isWhitespace() }
-
-            if (hasRussianLocale) {
-                var currConvertedName = ""
-                convertedName.lowercase(Locale.getDefault()).forEach { char ->
-                    val convertedChar = russianCharsMap.getOrElse(char) { char }
-                    currConvertedName += convertedChar
-                }
-                convertedName = currConvertedName
-            }
-
-            contact.doesContainPhoneNumber(text) || (convertedName.contains(text, true))
+            contact.doesContainPhoneNumber(text) || T9.corrisponde(contact.name, text)
         }.sortedWith(compareBy {
-            !it.doesContainPhoneNumber(text)
+            !T9.corrisponde(it.name, text)
         }).toMutableList() as ArrayList<Contact>
 
         binding.letterFastscroller.setupWithContacts(binding.dialpadList, filtered)
@@ -400,6 +376,16 @@ class DialpadActivity : SimpleActivity() {
         return false
     }
 
+    private fun openVoicemail(): Boolean {
+        if (Uscita.segreteria(this)) return true
+        toast("Segreteria non configurata: imposta il numero nelle impostazioni di chiamata")
+        try {
+            startActivity(Intent(TelephonyManager.ACTION_CONFIGURE_VOICEMAIL))
+        } catch (_: Exception) {
+        }
+        return true
+    }
+
     private fun startDialpadTone(char: Char) {
         if (config.dialpadBeeps) {
             pressedKeys.add(char)
@@ -429,7 +415,7 @@ class DialpadActivity : SimpleActivity() {
             clearChar(view)
             dialpadPressed('+', view)
         } else {
-            val result = speedDial(char.digitToInt())
+            val result = speedDial(char.digitToInt()) || (char == '1' && binding.dialpadInput.value == "1" && openVoicemail())
             if (result) {
                 stopDialpadTone(char)
                 clearChar(view)

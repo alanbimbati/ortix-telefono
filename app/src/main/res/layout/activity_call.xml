@@ -432,6 +432,39 @@
             app:layout_constraintStart_toStartOf="@+id/call_accept"
             app:layout_constraintTop_toBottomOf="@+id/call_accept" />
 
+        <LinearLayout
+            android:id="@+id/incoming_extra_holder"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/activity_margin"
+            android:layout_marginBottom="@dimen/big_margin"
+            android:gravity="center"
+            android:orientation="vertical"
+            app:layout_constraintBottom_toTopOf="@+id/call_draggable">
+
+            <TextView
+                android:id="@+id/call_spam_warning"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/activity_margin"
+                android:background="@drawable/sfondo_avviso_spam"
+                android:gravity="center"
+                android:paddingHorizontal="@dimen/activity_margin"
+                android:paddingVertical="@dimen/medium_margin"
+                android:textColor="@android:color/white"
+                android:textSize="@dimen/bigger_text_size"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/call_reply_sms"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Rispondi con un SMS"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <LinearLayout

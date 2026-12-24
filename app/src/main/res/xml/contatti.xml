@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContactsAccountType xmlns:android="http://schemas.android.com/apk/res/android">
+    <EditSchema>
+        <DataKind kind="name" maxOccurs="1" supportsDisplayName="true" supportsPrefix="true" supportsMiddleName="true" supportsSuffix="true" supportsFamilyName="true" supportsGivenName="true" />
+        <DataKind kind="photo" maxOccurs="1" />
+        <DataKind kind="phone"><Type type="mobile" /><Type type="home" /><Type type="work" /><Type type="fax_work" /><Type type="fax_home" /><Type type="pager" /><Type type="other" /><Type type="custom" /></DataKind>
+        <DataKind kind="email"><Type type="home" /><Type type="work" /><Type type="other" /><Type type="mobile" /><Type type="custom" /></DataKind>
+        <DataKind kind="nickname" maxOccurs="1" />
+        <DataKind kind="postal"><Type type="home" /><Type type="work" /><Type type="other" /><Type type="custom" /></DataKind>
+        <DataKind kind="organization" maxOccurs="1" />
+        <DataKind kind="website" />
+        <DataKind kind="event" dateWithTime="false"><Type type="birthday" maxOccurs="1" yearOptional="true" /><Type type="anniversary" maxOccurs="1" /><Type type="other" /><Type type="custom" /></DataKind>
+        <DataKind kind="note" maxOccurs="1" />
+        <DataKind kind="group_membership" />
+    </EditSchema>
+</ContactsAccountType>

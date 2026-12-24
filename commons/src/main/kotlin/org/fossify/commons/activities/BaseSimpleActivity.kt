@@ -254,11 +254,7 @@ abstract class BaseSimpleActivity : EdgeToEdgeActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        if (newBase.baseConfig.useEnglish && !isTiramisuPlus()) {
-            super.attachBaseContext(MyContextWrapper(newBase).wrap(newBase, "en"))
-        } else {
-            super.attachBaseContext(newBase)
-        }
+        super.attachBaseContext(MyContextWrapper(newBase).wrap(newBase, "it"))
     }
 
     fun registerBackPressedCallback() {

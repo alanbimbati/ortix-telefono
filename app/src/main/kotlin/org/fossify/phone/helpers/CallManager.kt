@@ -164,6 +164,10 @@ class CallManager {
             }
         }
 
+        fun rejectWithText(text: String) {
+            call?.takeIf { getState() == Call.STATE_RINGING }?.reject(true, text)
+        }
+
         fun toggleHold(): Boolean {
             val isOnHold = getState() == Call.STATE_HOLDING
             if (isOnHold) {

@@ -1,5 +1,8 @@
 package org.fossify.phone.adapters
 
+import it.ortix.telefono.antispam.blockContact
+import it.ortix.telefono.antispam.isContactBlocked
+import it.ortix.telefono.antispam.unblockContact
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ShortcutInfo

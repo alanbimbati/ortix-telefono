@@ -35,6 +35,18 @@
         android:title="@string/column_count"
         app:showAsAction="never" />
     <item
+        android:id="@+id/blocco_spam"
+        android:title="Blocco spam"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/organizza"
+        android:title="Organizza contatti"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/sincronia"
+        android:title="Sincronizzazione"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/settings"
         android:icon="@drawable/ic_settings_cog_vector"
         android:title="@string/settings"
@@ -43,10 +55,5 @@
         android:id="@+id/about"
         android:icon="@drawable/ic_info_vector"
         android:title="@string/about"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/more_apps_from_us"
-        android:icon="@drawable/ic_google_play_vector"
-        android:title="@string/more_fossify_apps"
         app:showAsAction="never" />
 </menu>

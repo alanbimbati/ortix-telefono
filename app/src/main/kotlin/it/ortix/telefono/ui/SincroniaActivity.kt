@@ -1,0 +1,111 @@
+package it.ortix.telefono.ui
+
+import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import it.ortix.telefono.nucleo.Esito
+import it.ortix.telefono.nucleo.SceltaMassa
+import it.ortix.telefono.sync.ChiamataAltrove
+import it.ortix.telefono.sync.RubricaAndroid
+import it.ortix.telefono.sync.Sincronia
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.fossify.commons.activities.BaseComposeActivity
+import org.fossify.commons.compose.extensions.enableEdgeToEdgeSimple
+import org.fossify.commons.extensions.toast
+
+class SincroniaActivity : BaseComposeActivity() {
+    private data class Dati(val cartella: String?, val ultimo: Sincronia.Ultimo?, val conflitti: List<Sincronia.Conflitto>, val cestino: List<Sincronia.Cestinato>,
+        val altri: Int, val registro: Boolean, val altrove: List<ChiamataAltrove>)
+    private var dati by mutableStateOf<Dati?>(null)
+    private var occupato by mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdgeSimple()
+        setContent { Contenuto() }
+    }
+
+    override fun onResume() { super.onResume(); fai { Sincronia.esegui(this) } }
+
+    private fun fai(azione: () -> Unit) {
+        lifecycleScope.launch {
+            occupato = true
+            dati = withContext(Dispatchers.IO) {
+                val c = this@SincroniaActivity
+                runCatching(azione).onFailure { e -> withContext(Dispatchers.Main) { toast(e.message ?: "Operazione non riuscita") } }
+                Dati(Sincronia.nomeCartella(c), Sincronia.ultimo(c), Sincronia.conflitti(c), Sincronia.cestino(c), runCatching { RubricaAndroid(c).altri().size }.getOrDefault(0),
+                    Sincronia.registroAttivo(c), if (Sincronia.registroAttivo(c)) Sincronia.chiamateAltrove(c) else emptyList())
+            }
+            occupato = false
+        }
+    }
+
+    @Composable
+    private fun Contenuto() {
+        val scegli = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u ->
+            if (u != null) fai { Sincronia.scegliCartella(this, u); Sincronia.esegui(this) }
+        }
+        var scollega by remember { mutableStateOf(false) }
+        var registro by remember { mutableStateOf(false) }
+        val d = dati
+        Schermata("Sincronizzazione", this) {
+            item { Box(Modifier.fillMaxWidth().height(4.dp)) { if (occupato) LinearProgressIndicator(Modifier.fillMaxWidth()) } }
+            avviso("La cartella non è cifrata da noi: chi può aprirla legge contatti e regole. Proteggi i dispositivi e, se serve, usa le cartelle cifrate di Syncthing.")
+            if (d == null) return@Schermata
+            if (d.cartella == null) {
+                testo("Scegli una cartella già condivisa con Syncthing. I contatti dell'account Ortix diventano file vCard, uno per contatto; le regole antispam un file JSON. Se nella cartella ci sono già dei contatti, vengono uniti.")
+                item { Button({ scegli.launch(null) }, Modifier.padding(16.dp)) { Text("Scegli la cartella") } }
+                return@Schermata
+            }
+            item { Riga("Cartella", d.cartella) { TextButton({ scegli.launch(null) }) { Text("Cambia") } } }
+            d.ultimo?.let { u ->
+                item { Riga(if (u.esito == Esito.FATTO) "Tutto sincronizzato" else "Da controllare", "${u.contatti} contatti · ${quando(u.quando)}") { TextButton({ fai { Sincronia.esegui(this@SincroniaActivity) } }, enabled = !occupato) { Text("Adesso") } } }
+                when (u.esito) {
+                    Esito.CARTELLA_SVUOTATA -> avviso("La cartella risulta svuotata. Non ho cancellato nulla dalla rubrica. Se l'hai scollegata per errore, rimettila; altrimenti posso riempirla di nuovo con i contatti di questo telefono.") {
+                        TextButton({ fai { Sincronia.esegui(this@SincroniaActivity, riempi = true) } }) { Text("Riempi di nuovo") }
+                    }
+                    Esito.CARTELLA_NON_RAGGIUNGIBILE -> avviso("Non riesco a usare la cartella (${u.dettaglio}). La rubrica non è stata toccata. Controlla che esista ancora oppure sceglila di nuovo.")
+                    Esito.RUBRICA_NON_LEGGIBILE -> avviso("Manca il permesso per i contatti: la sincronizzazione è ferma.")
+                    Esito.FORMATO_PIU_RECENTE -> avviso("La cartella è stata scritta da una versione più recente dell'app: aggiorna questo telefono.")
+                    Esito.FATTO -> Unit
+                }
+                if (u.attesa > 0) avviso("Stanno per sparire ${u.attesa} contatti in una volta sola: sembra un incidente, quindi mi sono fermato.") {
+                    TextButton({ fai { Sincronia.esegui(this@SincroniaActivity, massa = SceltaMassa.RIPRISTINA) } }) { Text("Tienili") }
+                    TextButton({ fai { Sincronia.esegui(this@SincroniaActivity, massa = SceltaMassa.CONFERMA) } }) { Text("Cancellali") }
+                }
+                if (u.illeggibili.isNotEmpty()) testo("File incompleti o illeggibili, lasciati dove sono: ${u.illeggibili.joinToString(", ")}. Di solito Syncthing li sta ancora copiando.")
+            }
+            if (d.altri > 0) testo("${d.altri} contatti stanno in altri account o nella memoria del telefono e non vengono sincronizzati. Puoi copiarli da «Organizza contatti».")
+            if (d.conflitti.isNotEmpty()) titolo("Da scegliere: modificati in modo diverso su due dispositivi")
+            items(d.conflitti) { x ->
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text("${x.nome}: ${Sincronia.nomeCampo(x.campo)}", style = MaterialTheme.typography.titleMedium)
+                    x.versioni.forEach { v -> OutlinedButton({ fai { Sincronia.risolvi(this@SincroniaActivity, x, v) } }, Modifier.fillMaxWidth().padding(top = 4.dp)) { Text(Sincronia.leggibile(v)) } }
+                }
+            }
+            if (d.cestino.isNotEmpty()) titolo("Cestino (90 giorni)")
+            items(d.cestino) { x -> Riga(x.nome, "Cancellato il ${quando(x.quando)}") { TextButton({ fai { Sincronia.ripristina(this@SincroniaActivity, x.uid) } }) { Text("Ripristina") } } }
+            titolo("Registro chiamate")
+            item {
+                Riga("Condividi il registro chiamate", "Spento all'inizio: dice con chi e quando parli. Se lo accendi, gli ultimi 90 giorni finiscono in chiaro nella cartella.") {
+                    Switch(d.registro, { si -> if (si) registro = true else fai { Sincronia.attivaRegistro(this@SincroniaActivity, false) } })
+                }
+            }
+            if (d.altrove.isNotEmpty()) titolo("Chiamate degli altri dispositivi")
+            items(d.altrove.take(200)) { x -> Riga(x.numero.ifBlank { "Numero nascosto" }, "${when (x.tipo) { 1 -> "Ricevuta"; 2 -> "Effettuata"; 3 -> "Persa"; 5 -> "Rifiutata"; 6 -> "Bloccata"; else -> "Altro" }} · ${quando(x.quando)} · dispositivo ${x.dispositivo}") }
+            item { TextButton({ scollega = true }, Modifier.padding(4.dp)) { Text("Smetti di sincronizzare") } }
+        }
+        if (scollega) Conferma("Smettere di sincronizzare?", "I contatti restano nel telefono e i file restano nella cartella.", "Smetti", { scollega = false }) { fai { Sincronia.scollega(this) } }
+        if (registro) Conferma("Condividere il registro chiamate?", "Numeri, date e durate saranno leggibili da chiunque apra la cartella.", "Condividi", { registro = false }) { fai { Sincronia.attivaRegistro(this, true) } }
+    }
+}

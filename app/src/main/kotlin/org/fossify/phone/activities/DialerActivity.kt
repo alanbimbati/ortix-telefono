@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.telecom.TelecomManager
 import android.widget.Toast
+import it.ortix.telefono.Uscita
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.REQUEST_CODE_SET_DEFAULT_DIALER
 import org.fossify.phone.R
@@ -20,6 +21,10 @@ class DialerActivity : SimpleActivity() {
 
         if (intent.action == Intent.ACTION_CALL && intent.data != null) {
             callNumber = intent.data
+            if (Uscita.emergenza(this, callNumber?.schemeSpecificPart.orEmpty())) {
+                finish()
+                return
+            }
 
             // make sure Simple Dialer is the default Phone app before initiating an outgoing call
             if (!isDefaultDialer()) {
@@ -36,20 +41,12 @@ class DialerActivity : SimpleActivity() {
     @SuppressLint("MissingPermission")
     private fun initOutgoingCall() {
         try {
-            if (isNumberBlocked(callNumber.toString().replace("tel:", ""), getBlockedNumbers())) {
-                toast(R.string.calling_blocked_number)
-                finish()
-                return
-            }
-
             getHandleToUse(intent, callNumber.toString()) { handle ->
-                if (handle != null) {
-                    Bundle().apply {
-                        putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, handle)
-                        putBoolean(TelecomManager.EXTRA_START_CALL_WITH_VIDEO_STATE, false)
-                        putBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, false)
-                        telecomManager.placeCall(callNumber, this)
-                    }
+                // senza SIM scelta decide Android, che può chiedere quale usare
+                Bundle().apply {
+                    if (handle != null) putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, handle)
+                    putBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, false)
+                    telecomManager.placeCall(callNumber, this)
                 }
                 finish()
             }

@@ -10,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.telecom.Call
 import android.widget.RemoteViews
+import it.ortix.telefono.antispam.FiltroChiamate
+import it.ortix.telefono.nucleo.Azione
 import org.fossify.commons.extensions.notificationManager
 import org.fossify.commons.extensions.setText
 import org.fossify.commons.extensions.setVisibleIf
@@ -74,9 +76,13 @@ class CallNotificationManager(private val context: Context) {
                 else -> R.string.ongoing_call
             }
 
+            val avviso = CallManager.getPrimaryCall()?.details?.handle?.schemeSpecificPart
+                ?.let(FiltroChiamate::decisione)?.takeIf { callState == Call.STATE_RINGING && it.azione != Azione.CONSENTI }
+            val statusText = if (avviso == null) context.getString(contentTextId) else "Possibile spam · ${avviso.motivo.testo}"
+
             val collapsedView = RemoteViews(context.packageName, R.layout.call_notification).apply {
                 setText(R.id.notification_caller_name, callerName)
-                setText(R.id.notification_call_status, context.getString(contentTextId))
+                setText(R.id.notification_call_status, statusText)
                 setVisibleIf(R.id.notification_accept_call, callState == Call.STATE_RINGING)
 
                 setOnClickPendingIntent(R.id.notification_decline_call, declinePendingIntent)

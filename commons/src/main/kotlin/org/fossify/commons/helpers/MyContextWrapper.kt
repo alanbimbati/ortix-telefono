@@ -12,7 +12,7 @@ class MyContextWrapper(context: Context) : ContextWrapper(context) {
 
     fun wrap(context: Context, language: String): ContextWrapper {
         var newContext = context
-        val config = newContext.resources.configuration
+        val config = Configuration(newContext.resources.configuration)
         val sysLocale: Locale?
 
         sysLocale = if (isNougatPlus()) {
@@ -22,7 +22,7 @@ class MyContextWrapper(context: Context) : ContextWrapper(context) {
         }
 
         if (language != "" && sysLocale!!.language != language) {
-            val locale = Locale(language)
+            val locale = Locale(language, if (language == "it") "IT" else "")
             Locale.setDefault(locale)
             if (isNougatPlus()) {
                 setSystemLocale(config, locale)
