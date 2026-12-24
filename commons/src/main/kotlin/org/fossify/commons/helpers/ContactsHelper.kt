@@ -802,9 +802,7 @@ class ContactsHelper(val context: Context) {
     }
 
     private fun getContactSourcesSync(): ArrayList<ContactSource> {
-        val sources = getDeviceContactSources()
-        sources.add(context.getPrivateContactSource())
-        return ArrayList(sources)
+        return ArrayList(getDeviceContactSources())
     }
 
     fun getSaveableContactSources(callback: (ArrayList<ContactSource>) -> Unit) {

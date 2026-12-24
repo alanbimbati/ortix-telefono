@@ -21,18 +21,17 @@ import org.fossify.commons.views.MyTextView
 import org.fossify.contacts.R
 import org.fossify.contacts.activities.GroupContactsActivity
 import org.fossify.contacts.activities.InsertOrEditContactActivity
-import org.fossify.contacts.activities.MainActivity
+import org.fossify.contacts.interfaces.RefreshContactsListener
 import org.fossify.contacts.activities.SimpleActivity
 import org.fossify.contacts.adapters.ContactsAdapter
 import org.fossify.contacts.adapters.GroupsAdapter
 import org.fossify.contacts.databinding.FragmentLayoutBinding
-import org.fossify.contacts.databinding.FragmentLettersLayoutBinding
+import org.fossify.contacts.databinding.RubricaFragmentLettersLayoutBinding
 import org.fossify.contacts.extensions.config
 import org.fossify.contacts.helpers.AVOID_CHANGING_TEXT_TAG
 import org.fossify.contacts.helpers.AVOID_CHANGING_VISIBILITY_TAG
 import org.fossify.contacts.helpers.Config
 import org.fossify.contacts.helpers.GROUP
-import org.fossify.contacts.interfaces.RefreshContactsListener
 import java.util.Locale
 
 abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(context: Context, attributeSet: AttributeSet) :
@@ -107,7 +106,7 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
         if (this !is GroupsFragment) {
             (innerBinding.fragmentList.adapter as? ContactsAdapter)?.apply {
                 config.sorting = if (startNameWithSurname) SORT_BY_SURNAME else SORT_BY_FIRST_NAME
-                (this@MyViewPagerFragment.activity!! as MainActivity).refreshContacts(TAB_CONTACTS or TAB_FAVORITES)
+                (this@MyViewPagerFragment.activity!! as RefreshContactsListener).refreshContacts(TAB_CONTACTS or TAB_FAVORITES)
             }
         }
     }
@@ -394,7 +393,7 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
         val fragmentFastscroller: RecyclerViewFastScroller?
     }
 
-    class LetterLayout(val binding: FragmentLettersLayoutBinding) : InnerBinding {
+    class LetterLayout(val binding: RubricaFragmentLettersLayoutBinding) : InnerBinding {
         override val fragmentList: MyRecyclerView = binding.fragmentList
         override val fragmentPlaceholder: MyTextView = binding.fragmentPlaceholder
         override val fragmentPlaceholder2: MyTextView = binding.fragmentPlaceholder2

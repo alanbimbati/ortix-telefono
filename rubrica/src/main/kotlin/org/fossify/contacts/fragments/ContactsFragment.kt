@@ -8,11 +8,10 @@ import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.commons.models.contacts.Contact
 import org.fossify.contacts.activities.EditContactActivity
 import org.fossify.contacts.activities.InsertOrEditContactActivity
-import org.fossify.contacts.activities.MainActivity
 import org.fossify.contacts.activities.SimpleActivity
 import org.fossify.contacts.adapters.ContactsAdapter
-import org.fossify.contacts.databinding.FragmentContactsBinding
-import org.fossify.contacts.databinding.FragmentLettersLayoutBinding
+import org.fossify.contacts.databinding.RubricaFragmentContactsBinding
+import org.fossify.contacts.databinding.RubricaFragmentLettersLayoutBinding
 import org.fossify.contacts.extensions.config
 import org.fossify.contacts.extensions.viewContact
 import org.fossify.contacts.helpers.LOCATION_CONTACTS_TAB
@@ -20,12 +19,12 @@ import org.fossify.contacts.interfaces.RefreshContactsListener
 
 class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerFragment<MyViewPagerFragment.LetterLayout>(context, attributeSet) {
 
-    private lateinit var binding: FragmentContactsBinding
+    private lateinit var binding: RubricaFragmentContactsBinding
 
     override fun onFinishInflate() {
         super.onFinishInflate()
-        binding = FragmentContactsBinding.bind(this)
-        innerBinding = LetterLayout(FragmentLettersLayoutBinding.bind(binding.root))
+        binding = RubricaFragmentContactsBinding.bind(this)
+        innerBinding = LetterLayout(RubricaFragmentLettersLayoutBinding.bind(binding.root))
     }
 
     override fun fabClicked() {
@@ -36,9 +35,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
     }
 
     override fun placeholderClicked() {
-        if (activity is MainActivity) {
-            (activity as MainActivity).showFilterDialog()
-        } else if (activity is InsertOrEditContactActivity) {
+        if (activity is InsertOrEditContactActivity) {
             (activity as InsertOrEditContactActivity).showFilterDialog()
         }
     }

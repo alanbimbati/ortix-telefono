@@ -38,11 +38,11 @@ class ViewPagerAdapter(val activity: SimpleActivity, val currTabsList: ArrayList
     private fun getFragment(position: Int): Int {
         val fragments = arrayListOf<Int>()
         if (showTabs and TAB_CONTACTS != 0) {
-            fragments.add(R.layout.fragment_contacts)
+            fragments.add(R.layout.rubrica_fragment_contacts)
         }
 
         if (showTabs and TAB_FAVORITES != 0) {
-            fragments.add(R.layout.fragment_favorites)
+            fragments.add(R.layout.rubrica_fragment_favorites)
         }
 
         if (showTabs and TAB_GROUPS != 0) {

@@ -553,6 +553,7 @@ class CustomizationActivity : BaseSimpleActivity() {
 
         handleAccentColorLayout()
         binding.applyToAllHolder.setOnClickListener { applyToAll() }
+        binding.customizationAppIconColorHolder.visibility = android.view.View.GONE
         binding.customizationAppIconColorHolder.setOnClickListener {
             if (baseConfig.wasAppIconCustomizationWarningShown) {
                 pickAppIconColor()
@@ -757,11 +758,6 @@ class CustomizationActivity : BaseSimpleActivity() {
     }
 
     private fun pickPrimaryColor() {
-        if (!packageName.startsWith("org.fossify.", true) && baseConfig.appRunCount > 50) {
-            finish()
-            return
-        }
-
         curPrimaryLineColorPicker = LineColorPickerDialog(
             activity = this,
             color = curPrimaryColor,

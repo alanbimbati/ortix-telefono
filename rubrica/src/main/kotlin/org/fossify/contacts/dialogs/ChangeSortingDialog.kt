@@ -6,13 +6,13 @@ import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.helpers.*
 import org.fossify.contacts.R
-import org.fossify.contacts.databinding.DialogChangeSortingBinding
+import org.fossify.contacts.databinding.RubricaDialogChangeSortingBinding
 import org.fossify.contacts.extensions.config
 
 class ChangeSortingDialog(val activity: BaseSimpleActivity, private val showCustomSorting: Boolean = false, private val callback: () -> Unit) {
     private var currSorting = 0
     private var config = activity.config
-    private val binding = DialogChangeSortingBinding.inflate(activity.layoutInflater)
+    private val binding = RubricaDialogChangeSortingBinding.inflate(activity.layoutInflater)
 
     init {
         activity.getAlertDialogBuilder()
@@ -38,7 +38,7 @@ class ChangeSortingDialog(val activity: BaseSimpleActivity, private val showCust
         sortingRadio.setOnCheckedChangeListener { group, checkedId ->
             val isCustomSorting = checkedId == binding.sortingDialogRadioCustom.id
             binding.sortingDialogRadioOrder.beGoneIf(isCustomSorting)
-            binding.divider.beGoneIf(isCustomSorting)
+            binding.divider.root.beGoneIf(isCustomSorting)
         }
 
         val sortBtn = when {

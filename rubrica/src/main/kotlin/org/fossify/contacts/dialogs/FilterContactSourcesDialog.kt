@@ -10,12 +10,12 @@ import org.fossify.commons.models.contacts.Contact
 import org.fossify.commons.models.contacts.ContactSource
 import org.fossify.contacts.activities.SimpleActivity
 import org.fossify.contacts.adapters.FilterContactSourcesAdapter
-import org.fossify.contacts.databinding.DialogFilterContactSourcesBinding
+import org.fossify.contacts.databinding.RubricaDialogFilterContactSourcesBinding
 import org.fossify.contacts.extensions.config
 
 class FilterContactSourcesDialog(val activity: SimpleActivity, private val callback: () -> Unit) {
     private var dialog: AlertDialog? = null
-    private val binding = DialogFilterContactSourcesBinding.inflate(activity.layoutInflater)
+    private val binding = RubricaDialogFilterContactSourcesBinding.inflate(activity.layoutInflater)
     private var contactSources = ArrayList<ContactSource>()
     private var contacts = ArrayList<Contact>()
     private var isContactSourcesReady = false

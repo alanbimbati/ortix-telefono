@@ -27,7 +27,6 @@ import org.fossify.commons.helpers.SMT_PRIVATE
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.RadioItem
 import org.fossify.commons.models.contacts.Contact
-import org.fossify.contacts.BuildConfig
 import org.fossify.contacts.R
 import org.fossify.contacts.activities.EditContactActivity
 import org.fossify.contacts.activities.SimpleActivity
@@ -89,7 +88,7 @@ fun BaseSimpleActivity.shareContacts(contacts: ArrayList<Contact>) {
             showExportingToast = false
         ) {
             if (it == VcfExporter.ExportResult.EXPORT_OK) {
-                sharePathIntent(file.absolutePath, BuildConfig.APPLICATION_ID)
+                sharePathIntent(file.absolutePath, packageName)
             } else {
                 showErrorToast("$it")
             }

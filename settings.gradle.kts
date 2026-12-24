@@ -1,4 +1,4 @@
-rootProject.name = "Phone"
+rootProject.name = "OrtixTelefono"
 pluginManagement {
     repositories {
         gradlePluginPortal()
@@ -12,7 +12,6 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven { setUrl("https://www.jitpack.io") }
-        mavenLocal()
     }
 }
-include(":app")
+include(":app", ":rubrica", ":commons", ":nucleo")

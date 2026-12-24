@@ -3,11 +3,11 @@ package org.fossify.contacts.fragments
 import android.content.Context
 import android.util.AttributeSet
 import org.fossify.commons.helpers.TAB_GROUPS
-import org.fossify.contacts.activities.MainActivity
 import org.fossify.contacts.activities.SimpleActivity
 import org.fossify.contacts.databinding.FragmentGroupsBinding
 import org.fossify.contacts.databinding.FragmentLayoutBinding
 import org.fossify.contacts.dialogs.CreateNewGroupDialog
+import org.fossify.contacts.interfaces.RefreshContactsListener
 
 class GroupsFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerFragment<MyViewPagerFragment.FragmentLayout>(context, attributeSet) {
 
@@ -30,7 +30,7 @@ class GroupsFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
 
     private fun showNewGroupsDialog() {
         CreateNewGroupDialog(activity as SimpleActivity) {
-            (activity as? MainActivity)?.refreshContacts(TAB_GROUPS)
+            (activity as? RefreshContactsListener)?.refreshContacts(TAB_GROUPS)
         }
     }
 }

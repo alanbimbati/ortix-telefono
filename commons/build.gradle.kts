@@ -7,12 +7,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.parcelize)
-    alias(libs.plugins.detekt)
-    `maven-publish`
 }
-
-group = "org.fossify"
-version = findProperty("VERSION")?.toString() ?: System.getenv("VERSION") ?: "1.0.0"
 
 android {
     namespace = "org.fossify.commons"
@@ -36,10 +31,6 @@ android {
             )
             consumerProguardFiles("consumer-rules.pro")
         }
-    }
-
-    publishing {
-        singleVariant("release") {}
     }
 
     buildFeatures {
@@ -73,28 +64,12 @@ android {
         checkReleaseBuilds = false
         abortOnError = true
         warningsAsErrors = false
-        baseline = file("lint-baseline.xml")
         lintConfig = rootProject.file("lint.xml")
     }
 
     sourceSets {
         getByName("main").java.directories.add("src/main/kotlin")
     }
-}
-
-publishing.publications {
-    create<MavenPublication>("release") {
-        afterEvaluate {
-            from(components["release"])
-        }
-    }
-}
-
-detekt {
-    baseline = file("detekt-baseline.xml")
-    config.setFrom("$rootDir/detekt.yml")
-    buildUponDefaultConfig = true
-    allRules = false
 }
 
 dependencies {
@@ -129,5 +104,4 @@ dependencies {
 
     api(libs.bundles.room)
     ksp(libs.androidx.room.compiler)
-    detektPlugins(libs.compose.detekt)
 }

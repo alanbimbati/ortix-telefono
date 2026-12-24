@@ -14,11 +14,10 @@ import org.fossify.commons.models.contacts.Contact
 import org.fossify.commons.views.MyGridLayoutManager
 import org.fossify.commons.views.MyLinearLayoutManager
 import org.fossify.commons.views.MyRecyclerView
-import org.fossify.contacts.activities.MainActivity
 import org.fossify.contacts.activities.SimpleActivity
 import org.fossify.contacts.adapters.ContactsAdapter
-import org.fossify.contacts.databinding.FragmentFavoritesBinding
-import org.fossify.contacts.databinding.FragmentLettersLayoutBinding
+import org.fossify.contacts.databinding.RubricaFragmentFavoritesBinding
+import org.fossify.contacts.databinding.RubricaFragmentLettersLayoutBinding
 import org.fossify.contacts.dialogs.SelectContactsDialog
 import org.fossify.contacts.extensions.config
 import org.fossify.contacts.extensions.viewContact
@@ -28,12 +27,12 @@ import org.fossify.contacts.interfaces.RefreshContactsListener
 class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerFragment<MyViewPagerFragment.LetterLayout>(context, attributeSet) {
     private var favouriteContacts = listOf<Contact>()
     private var zoomListener: MyRecyclerView.MyZoomListener? = null
-    private lateinit var binding: FragmentFavoritesBinding
+    private lateinit var binding: RubricaFragmentFavoritesBinding
 
     override fun onFinishInflate() {
         super.onFinishInflate()
-        binding = FragmentFavoritesBinding.bind(this)
-        innerBinding = LetterLayout(FragmentLettersLayoutBinding.bind(binding.root))
+        binding = RubricaFragmentFavoritesBinding.bind(this)
+        innerBinding = LetterLayout(RubricaFragmentLettersLayoutBinding.bind(binding.root))
     }
 
     override fun fabClicked() {
@@ -54,7 +53,7 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
                 removeFavorites(removedContacts)
             }
 
-            (activity as? MainActivity)?.refreshContacts(TAB_FAVORITES)
+            (activity as? RefreshContactsListener)?.refreshContacts(TAB_FAVORITES)
         }
     }
 

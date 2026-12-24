@@ -1,30 +1,26 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.konan.properties.Properties
-import java.io.FileInputStream
 
 plugins {
     alias(libs.plugins.android)
     alias(libs.plugins.kotlinSerialization)
-    alias(libs.plugins.detekt)
+    alias(libs.plugins.compose.compiler)
 }
 
-val keystorePropertiesFile: File = rootProject.file("keystore.properties")
+// Chiave di firma fuori dal repo: percorso in ORTIX_KEYSTORE_PROPERTIES o ~/.config/ortix-telefono/keystore.properties
+val keystorePropertiesFile = File(
+    System.getenv("ORTIX_KEYSTORE_PROPERTIES")
+        ?: "${System.getProperty("user.home")}/.config/ortix-telefono/keystore.properties"
+)
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
-}
-
-fun hasSigningVars(): Boolean {
-    return providers.environmentVariable("SIGNING_KEY_ALIAS").orNull != null
-            && providers.environmentVariable("SIGNING_KEY_PASSWORD").orNull != null
-            && providers.environmentVariable("SIGNING_STORE_FILE").orNull != null
-            && providers.environmentVariable("SIGNING_STORE_PASSWORD").orNull != null
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
 base {
     val versionCode = project.property("VERSION_CODE").toString().toInt()
-    archivesName = "phone-$versionCode"
+    archivesName = "ortix-telefono-$versionCode"
 }
 
 android {
@@ -46,13 +42,6 @@ android {
                 storeFile = file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
             }
-        } else if (hasSigningVars()) {
-            register("release") {
-                keyAlias = providers.environmentVariable("SIGNING_KEY_ALIAS").get()
-                keyPassword = providers.environmentVariable("SIGNING_KEY_PASSWORD").get()
-                storeFile = file(providers.environmentVariable("SIGNING_STORE_FILE").get())
-                storePassword = providers.environmentVariable("SIGNING_STORE_PASSWORD").get()
-            }
         } else {
             logger.warn("Warning: No signing config found. Build will be unsigned.")
         }
@@ -61,6 +50,7 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+        compose = true
     }
 
     buildTypes {
@@ -74,16 +64,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (keystorePropertiesFile.exists() || hasSigningVars()) {
+            if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
-    }
-
-    flavorDimensions.add("variants")
-    productFlavors {
-        register("foss")
-        register("gplay")
     }
 
     sourceSets {
@@ -103,7 +87,7 @@ android {
 
     androidResources {
         @Suppress("UnstableApiUsage")
-        generateLocaleConfig = true
+        localeFilters += listOf("it")
     }
 
     tasks.withType<KotlinCompile> {
@@ -112,13 +96,12 @@ android {
         )
     }
 
-    namespace = project.property("APP_ID").toString()
+    namespace = "org.fossify.phone"
 
     lint {
         checkReleaseBuilds = false
         abortOnError = true
         warningsAsErrors = false
-        baseline = file("lint-baseline.xml")
         lintConfig = rootProject.file("lint.xml")
     }
 
@@ -129,20 +112,16 @@ android {
     }
 }
 
-detekt {
-    baseline = file("detekt-baseline.xml")
-    config.setFrom("$rootDir/detekt.yml")
-    buildUponDefaultConfig = true
-    allRules = false
-}
-
 dependencies {
-    implementation(libs.fossify.commons)
+    implementation(project(":commons"))
+    implementation(project(":rubrica"))
+    implementation(project(":nucleo"))
+    implementation(libs.bundles.compose)
+    implementation(libs.bundles.lifecycle)
     implementation(libs.indicator.fast.scroll)
     implementation(libs.autofit.text.view)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.eventbus)
     implementation(libs.libphonenumber)
     implementation(libs.geocoder)
-    detektPlugins(libs.compose.detekt)
 }

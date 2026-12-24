@@ -4,7 +4,7 @@ kotlin = "2.3.10"
 kotlin-immutable-collections = "0.5.1"
 #KSP
 kotlinxSerializationJson = "1.11.0"
-ksp = "2.3.10"
+ksp = "2.3.15"
 #Detekt
 detekt = "1.23.8"
 detektCompose = "0.4.28"
@@ -46,10 +46,17 @@ gson = "2.14.0"
 jodaTime = "2.14.3"
 #Gradle
 gradlePlugins-agp = "9.4.1"
+#Fossify Phone e Contacts
+geocoderVersion = "3.40"
+eventbus = "3.3.1"
+indicatorFastScroll = "c7873f7168"
+autofitTextView = "0.2.1"
+libphonenumberVersion = "9.0.40"
+junit = "4.13.2"
 #build
 app-build-compileSDKVersion = "36"
 app-build-targetSDK = "36"
-app-build-minimumSDK = "26"
+app-build-minimumSDK = "29"
 app-build-javaVersion = "VERSION_17"
 app-build-kotlinJVMTarget = "17"
 [libraries]
@@ -103,6 +110,12 @@ joda-time = { module = "joda-time:joda-time", version.ref = "jodaTime" }
 #Kotlin
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 kotlin-immutable-collections = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "kotlin-immutable-collections" }
+eventbus = { module = "org.greenrobot:eventbus", version.ref = "eventbus" }
+geocoder = { module = "com.googlecode.libphonenumber:geocoder", version.ref = "geocoderVersion" }
+indicator-fast-scroll = { module = "org.fossify:IndicatorFastScroll", version.ref = "indicatorFastScroll" }
+autofit-text-view = { module = "me.grantland:autofittextview", version.ref = "autofitTextView" }
+libphonenumber = { module = "com.googlecode.libphonenumber:libphonenumber", version.ref = "libphonenumberVersion" }
+junit = { module = "junit:junit", version.ref = "junit" }
 [bundles]
 compose = [
     "compose-activity",
@@ -130,6 +143,7 @@ lifecycle = [
     "androidx-lifecycle-viewModel-compose",
 ]
 [plugins]
+kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 android = { id = "com.android.application", version.ref = "gradlePlugins-agp" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 library = { id = "com.android.library", version.ref = "gradlePlugins-agp" }

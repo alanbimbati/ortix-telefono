@@ -7,7 +7,7 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.contacts.Contact
 import org.fossify.contacts.activities.SimpleActivity
 import org.fossify.contacts.adapters.SelectContactsAdapter
-import org.fossify.contacts.databinding.DialogSelectContactBinding
+import org.fossify.contacts.databinding.RubricaDialogSelectContactBinding
 import java.util.Locale
 
 class SelectContactsDialog(
@@ -15,7 +15,7 @@ class SelectContactsDialog(
     selectContacts: ArrayList<Contact>? = null, val callback: (addedContacts: ArrayList<Contact>, removedContacts: ArrayList<Contact>) -> Unit
 ) {
     private var dialog: AlertDialog? = null
-    private val binding = DialogSelectContactBinding.inflate(activity.layoutInflater)
+    private val binding = RubricaDialogSelectContactBinding.inflate(activity.layoutInflater)
     private var initiallySelectedContacts = ArrayList<Contact>()
 
     init {
