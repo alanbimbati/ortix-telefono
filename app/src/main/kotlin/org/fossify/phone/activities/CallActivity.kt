@@ -583,6 +583,7 @@ class CallActivity : SimpleActivity() {
             val (name, _, number, numberLabel) = callContact!!
             callerNameLabel.text = name.ifEmpty { getString(R.string.unknown_caller) }
             if (number.isNotEmpty() && number != name) {
+                callerNumber.beVisible()
                 callerNumber.text = number
 
                 if (numberLabel.isNotEmpty()) {
@@ -602,6 +603,9 @@ class CallActivity : SimpleActivity() {
                     background.applyColorFilter(bgColor)
                 } else {
                     if (!isFinishing && !isDestroyed) {
+                        setPadding(0)
+                        clearColorFilter()
+                        background = null
                         Glide.with(this)
                             .load(avatarUri)
                             .apply(RequestOptions.circleCropTransform())
@@ -701,8 +705,10 @@ class CallActivity : SimpleActivity() {
     private fun updateCallOnHoldState(call: Call?) {
         val hasCallOnHold = call != null
         if (hasCallOnHold) {
+            if (call != inAttesaMostrata) binding.onHoldCallerName.text = numeroDi(call)?.let { soloNumero(this, it).number }.orEmpty()
+            inAttesaMostrata = call
             getCallContact(applicationContext, call) { contact ->
-                runOnUiThread {
+                if (call == inAttesaMostrata) runOnUiThread {
                     binding.onHoldCallerName.text = getContactNameOrNumber(contact)
                 }
             }
@@ -714,7 +720,18 @@ class CallActivity : SimpleActivity() {
         }
     }
 
+    private var chiamataMostrata: Call? = null
+    private var inAttesaMostrata: Call? = null
+
     private fun updateCallContactInfo(call: Call?) {
+        if (call != null && call != chiamataMostrata) {
+            // al cambio di chiamata mai il nome della precedente, nemmeno per un attimo
+            if (chiamataMostrata != null) {
+                callContact = numeroDi(call)?.let { soloNumero(this, it) } ?: CallContact("", "", "", "")
+                updateOtherPersonsInfo(null)
+            }
+            chiamataMostrata = call
+        }
         getCallContact(applicationContext, call) { contact ->
             if (call != CallManager.getPrimaryCall()) {
                 return@getCallContact

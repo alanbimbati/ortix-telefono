@@ -23,7 +23,7 @@
     <string name="decline">Rifiuta</string>
     <string name="decline_call">Rifiuta la chiamata</string>
     <string name="unknown_caller">Sconosciuto</string>
-    <string name="is_calling">Chiamata in corso…</string>
+    <string name="is_calling">Chiamata in arrivo…</string>
     <string name="dialing">Composizione…</string>
     <string name="call_ended">Chiamata terminata</string>
     <string name="call_ending">Chiamata in terminazione</string>

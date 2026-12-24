@@ -32,6 +32,8 @@ class CallNotificationManager(private val context: Context) {
     @SuppressLint("NewApi")
     fun setupNotification(lowPriority: Boolean = false) {
         getCallContact(context.applicationContext, CallManager.getPrimaryCall()) { callContact ->
+            // il nome può arrivare a chiamata già finita: non si ricrea una notifica orfana
+            if (CallManager.getPrimaryCall() == null) return@getCallContact
             val callContactAvatar = callContactAvatarHelper.getCallContactAvatar(callContact)
             val callState = CallManager.getState()
             val isHighPriority = callState == Call.STATE_RINGING && !lowPriority
