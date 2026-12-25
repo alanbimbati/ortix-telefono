@@ -53,7 +53,7 @@ object Sincronia {
         c.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         turno.withLock {
             // una cartella diversa può essere vuota: non è quella che si è svuotata
-            if (cartella(c) != uri) Stato(radice(c)).dimenticaCartella()
+            if (cartella(c) != uri) apriStato(c).dimenticaCartella()
             prefs(c).edit().putString("cartella", uri.toString()).commit()
         }
         programma(c)
@@ -107,7 +107,12 @@ object Sincronia {
         dopo
     }
 
-    private fun apriStato(c: Context): Stato = Stato(radice(c)).also { if (it.rovinato) nuovoDispositivo(c) }
+    /** Rileggere migliaia di documenti a ogni giro costa secondi: si tengono finché c'è memoria. Solo dentro [turno]. */
+    private var statoAperto = java.lang.ref.SoftReference<Stato>(null)
+    private fun apriStato(c: Context): Stato = statoAperto.get() ?: Stato(radice(c)).also {
+        if (it.rovinato) nuovoDispositivo(c)
+        statoAperto = java.lang.ref.SoftReference(it)
+    }
 
     // --- ultimo rapporto, per la schermata ---
     private fun salvaRapporto(c: Context, r: Rapporto) = prefs(c).edit().putString("rapporto", buildJsonObject {

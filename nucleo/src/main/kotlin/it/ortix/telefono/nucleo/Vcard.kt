@@ -30,7 +30,7 @@ data class RigaVcard(val nome: String, val parametri: List<Pair<String, String>>
         val UNICI = setOf("N", "NICKNAME", "ORG", "TITLE", "NOTE", "BDAY", "X-ANNIVERSARY", "PHOTO", "X-ORTIX-PREFERITO")
 
         fun impronta(s: String): String =
-            MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).take(6).joinToString("") { "%02x".format(it) }
+            MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).copyOf(6).esadecimale()
 
         fun leggi(riga: String): RigaVcard? {
             var virgolette = false
@@ -171,4 +171,10 @@ object Vcard {
             prima("X-ORTIX-CANCELLATO-IL")?.toLongOrNull() ?: 0, prima("X-ORTIX-SVUOTATO") == "1")
         return Letto(prima("UID")?.let(Contatto::unesc)?.takeIf { it.isNotBlank() }, doc)
     }
+}
+
+/** Senza String.format, che su Android pesa quando i contatti sono migliaia. */
+internal fun ByteArray.esadecimale(): String {
+    val cifre = "0123456789abcdef"
+    return buildString(size * 2) { for (b in this@esadecimale) { append(cifre[(b.toInt() shr 4) and 15]); append(cifre[b.toInt() and 15]) } }
 }

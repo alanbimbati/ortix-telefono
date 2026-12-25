@@ -71,11 +71,11 @@ class Stato(private val radice: File) {
     /** File della cartella già letti e uniti allo stato: se dimensione e data non cambiano non serve rileggerli. */
     fun visti(): Map<String, Visto> = testo(VISTI)?.lines().orEmpty().mapNotNull { r ->
         val p = r.split('\t')
-        if (p.size != 5) null else runCatching { p[0] to Visto(p[1].toLong(), p[2].toLong(), p[3], p[4]) }.getOrNull()
+        if (p.size != 6) null else runCatching { p[0] to Visto(p[1].toLong(), p[2].toLong(), p[3], p[4], p[5].toInt()) }.getOrNull()
     }.toMap()
 
     fun salvaVisti(v: Map<String, Visto>) = salvaTesto(VISTI, v.entries.filter { (k, x) -> (k + x.uid).none { it in "\t\r\n" } }
-        .joinToString("\n") { (k, x) -> "$k\t${x.dimensione}\t${x.modificato}\t${x.impronta}\t${x.uid}" })
+        .joinToString("\n") { (k, x) -> "$k\t${x.dimensione}\t${x.modificato}\t${x.impronta}\t${x.uid}\t${x.doc}" })
 
     /** Da chiamare quando si sceglie un'altra cartella. */
     fun dimenticaCartella() { salvaTesto("cartella-inizializzata", null); salvaTesto(VISTI, null); salvaTesto("rilettura", null) }
@@ -90,7 +90,8 @@ class Stato(private val radice: File) {
     }
 }
 
-data class Visto(val dimensione: Long, val modificato: Long, val impronta: String, val uid: String)
+/** [doc] riassume il documento con cui il file e la rubrica erano già allineati; 0 se non lo erano. */
+data class Visto(val dimensione: Long, val modificato: Long, val impronta: String, val uid: String, val doc: Int = 0)
 
 /** Che cosa fare di una cancellazione che sembra un incidente. */
 enum class SceltaMassa { CHIEDI, CONFERMA, RIPRISTINA }
@@ -180,11 +181,18 @@ class Sincronizzatore(
         for ((uid, unito) in uniti) {
             if (uid in inAttesa) continue
             val d = if (unito.eliminato && adesso() - unito.cancellatoIl > GIORNI_CESTINO * 86_400_000) unito.svuota() else unito
+            val sue = copie[uid].orEmpty()
+            val chiave = sue.singleOrNull()?.let { "${it.sotto}/${it.file.nome}" }
+            val riassunto = d.hashCode()
+            // niente di nuovo né qui né nella cartella dall'ultimo giro riuscito
+            if (!d.eliminato && perUid[uid]?.eliminato == false && uid !in remoti && riassunto != 0 && visti[chiave]?.doc == riassunto) continue
             // prima lo stato privato, poi rubrica e cartella: un'interruzione qui si recupera al giro dopo
             stato.salva(uid, d)
-            if (!portaInRubrica(uid, d, perUid[uid])) daRipetere = true
+            val inRubrica = portaInRubrica(uid, d, perUid[uid])
+            if (!inRubrica) daRipetere = true
             if (errore == null) try {
-                scriviFile(uid, d, copie[uid].orEmpty(), contenuti)
+                val scritto = scriviFile(uid, d, sue, contenuti)
+                if (chiave != null) visti.computeIfPresent(chiave) { _, v -> v.copy(doc = if (inRubrica && !scritto) riassunto else 0) }
             } catch (e: IOException) { errore = e.message ?: "errore di scrittura" }
         }
         // solo ora il contenuto dei file letti è nello stato privato; quello sospeso va riletto
@@ -288,6 +296,7 @@ class Sincronizzatore(
         }
         val voluto = Contatto.da(d.valori())
         val campi = voluto.campi()
+        val ombra = stato.ombra(uid)
         val attuale = when {
             // cancellato qui ma modificato altrove: torna in rubrica
             riga == null || riga.eliminato -> {
@@ -295,33 +304,35 @@ class Sincronizzatore(
                 rubrica.rileggi(rubrica.inserisci(uid, voluto))
             }
             riga.contatto.campi() == campi -> riga
-            stato.ombra(uid) != null && stato.ombra(uid) == riga.contatto.campi() && stato.testo("scritto-" + RigaVcard.impronta(uid)) == impronta(campi) -> riga
+            ombra != null && ombra == riga.contatto.campi() && stato.testo("scritto-" + RigaVcard.impronta(uid)) == impronta(campi) -> riga
             else -> if (rubrica.aggiorna(riga, voluto)) rubrica.rileggi(riga.id) else return false
         } ?: return false
         // il sistema può ricomprimere la foto o ritoccare i valori: si ricorda che cosa si è chiesto
         val risultato = attuale.contatto.campi()
-        if (stato.ombra(uid) != risultato) stato.salvaOmbra(uid, risultato)
+        if (ombra != risultato) stato.salvaOmbra(uid, risultato)
         if (risultato != campi) stato.salvaTesto("scritto-" + RigaVcard.impronta(uid), impronta(campi))
         return true
     }
 
     private fun impronta(campi: Map<String, String>) = RigaVcard.impronta(campi.toSortedMap().toString())
 
-    private fun impronta(byte: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(byte).joinToString("") { "%02x".format(it) }
+    private fun impronta(byte: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(byte).esadecimale()
 
     private fun nomeFile(uid: String): String {
         val sicuro = uid.map { if (it.isLetterOrDigit() && it.code < 128 || it in "-_") it else '_' }.joinToString("").take(80)
         return (if (sicuro == uid) sicuro else sicuro + "-" + RigaVcard.impronta(uid)) + ".vcf"
     }
 
-    private fun scriviFile(uid: String, d: Doc, copie: List<Copia>, contenuti: Map<Copia, String>) {
+    private fun scriviFile(uid: String, d: Doc, copie: List<Copia>, contenuti: Map<Copia, String>): Boolean {
         val sotto = if (d.eliminato) CESTINO else CONTATTI
         val byte = Vcard.scrivi(uid, d)
         val principale = copie.filter { it.sotto == sotto && originale(it.file.nome) == it.file.nome }.minByOrNull { it.file.nome }
-        if (principale == null || contenuti.getValue(principale) != impronta(byte)) {
+        val daScrivere = principale == null || contenuti.getValue(principale) != impronta(byte)
+        if (daScrivere) {
             cartella.scrivi(sotto, principale?.file?.nome ?: nomeFile(uid), byte)
         }
         for (c in copie) if (c != principale) cartella.elimina(c.sotto, c.file.nome)
+        return daScrivere
     }
 }
 
