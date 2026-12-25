@@ -37,7 +37,7 @@ class SyncthingTest {
     private val file = mapOf("contatti/uno.vcf" to FileVisto("uno.vcf", 2, 1_000_000_000_000))
     private val segnale = Segnale("Ortix", "prova", false)
 
-    private fun prepara(manca: Int = 0, qui: Int = 0, acceso: Boolean = true, dimensione: Int = 2, pausa: Boolean = false, ha: Boolean = true, soli: Boolean = false, sequenza: Int = 6) {
+    private fun prepara(manca: Int = 0, qui: Int = 0, acceso: Boolean = true, dimensione: Int = 2, pausa: Boolean = false, soli: Boolean = false, sequenza: Int = 6) {
         val altri = if (soli) "" else """,{"deviceID":"NAS"}"""
         risposte["system/status"] = """{"myID":"IO"}"""
         risposte["config/folders"] = """[{"id":"altra","path":"/storage/emulated/0/Musica","devices":[]},{"id":"prova","path":"/storage/emulated/0/Sync/","type":"sendreceive","paused":$pausa,"devices":[{"deviceID":"IO"}$altri]}]"""
@@ -49,7 +49,6 @@ class SyncthingTest {
         risposte["stats/device"] = """{"NAS":{"lastSeen":"2026-12-25T09:43:37+01:00"}}"""
         risposte["db/completion"] = """{"completion":${if (manca > 0) 50 else 100},"needItems":$manca,"needDeletes":0,"sequence":$sequenza,"remoteState":"valid"}"""
         risposte["db/remoteneed"] = """{"files":[${(1..manca).joinToString { """{"name":"Ortix/contatti/n$it.vcf"}""" }}]}"""
-        risposte["db/file"] = """{"availability":[${if (ha) """{"id":"NAS","fromTemporary":false}""" else ""}]}"""
     }
     private fun esito(s: Segnale? = segnale, percorso: String? = "/storage/emulated/0/Sync/Ortix", chiave: String = CHIAVE) =
         Valuta.conChiave(ClienteSyncthing(url, chiave, null), s, percorso, file) { "ieri" }
@@ -75,11 +74,10 @@ class SyncthingTest {
     }
 
     @Test fun `aggiornata solo se un dispositivo acceso ha tutto`() {
-        prepara(); val v = esito(); assertEquals(v.righe.toString(), "Aggiornata su NAS di casa", v.titolo); assertEquals(AGGIORNATA, v.stato)
+        prepara(); val v = esito(); assertEquals(v.righe.toString(), "Aggiornata su NAS di casa", v.titolo); assertEquals(AGGIORNATA, v.stato); assertTrue(v.righe.any { "ignora" in it })
         assertEquals("anche senza segnale, dal percorso", AGGIORNATA, esito(s = null).stato)
         assertEquals("il percorso scritto come sdcard", AGGIORNATA, esito(s = null, percorso = "/sdcard/Sync/Ortix").stato)
         prepara(acceso = false); esito().let { assertEquals(COLLEGATA, it.stato); assertTrue(it.righe.any { r -> "ultimo contatto" in r && "ieri" in r }) }
-        prepara(ha = false); esito().let { assertEquals(COLLEGATA, it.stato); assertTrue(it.righe.any { r -> "forse li ignora" in r }) }
         prepara(soli = true); assertEquals(COLLEGATA, esito().stato)
         prepara(sequenza = 0); assertEquals(COLLEGATA, esito().stato)
         prepara(pausa = true); assertEquals(COLLEGATA, esito().stato)

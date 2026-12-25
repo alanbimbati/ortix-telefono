@@ -1,5 +1,6 @@
 package it.ortix.telefono.ui
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -13,9 +14,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import it.ortix.telefono.nucleo.Esito
 import it.ortix.telefono.nucleo.SceltaMassa
+import it.ortix.telefono.nucleo.StatoSyncthing
+import it.ortix.telefono.nucleo.Verdetto
 import it.ortix.telefono.sync.ChiamataAltrove
 import it.ortix.telefono.sync.RubricaAndroid
 import it.ortix.telefono.sync.Sincronia
+import it.ortix.telefono.sync.Syncthing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,6 +32,7 @@ class SincroniaActivity : BaseComposeActivity() {
         val altri: Int, val registro: Boolean, val altrove: List<ChiamataAltrove>)
     private var dati by mutableStateOf<Dati?>(null)
     private var occupato by mutableStateOf(false)
+    private var verdetto by mutableStateOf<Verdetto?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +54,8 @@ class SincroniaActivity : BaseComposeActivity() {
                     Sincronia.registroAttivo(c), if (Sincronia.registroAttivo(c)) Sincronia.chiamateAltrove(c) else emptyList())
             }
             occupato = false
+            // dopo il giro: così si guardano anche i file appena scritti
+            verdetto = withContext(Dispatchers.IO) { Syncthing.quadro(this@SincroniaActivity).verdetto }
         }
     }
 
@@ -75,9 +82,12 @@ class SincroniaActivity : BaseComposeActivity() {
                 return@Schermata
             }
             item { Riga("Cartella", d.cartella) { TextButton({ scegli.launch(null) }) { Text("Cambia") } } }
-            if (occupato) testo("Sincronizzazione in corso. Con migliaia di contatti la prima volta può durare diversi minuti; puoi uscire, riprende da dove è arrivata.")
+            if (occupato) testo("Sto aggiornando la cartella. Con migliaia di contatti la prima volta può durare diversi minuti; puoi uscire, riprende da dove è arrivata.")
+            item {
+                StatoCartella(verdetto) { TextButton({ startActivity(Intent(this@SincroniaActivity, SyncthingActivity::class.java)) }) { Text(if (verdetto?.stato == StatoSyncthing.NON_COLLEGATA) "Come collegarla" else "Dettagli") } }
+            }
             d.ultimo?.let { u ->
-                item { Riga(if (u.esito == Esito.FATTO) "Tutto sincronizzato" else "Da controllare", "${u.contatti} contatti · ${quando(u.quando)}") { TextButton({ fai { Sincronia.esegui(this@SincroniaActivity) } }, enabled = !occupato) { Text("Adesso") } } }
+                item { Riga(if (u.esito == Esito.FATTO) "Contatti scritti nella cartella" else "Da controllare", "${u.contatti} contatti · ${quando(u.quando)}") { TextButton({ fai { Sincronia.esegui(this@SincroniaActivity) } }, enabled = !occupato) { Text("Adesso") } } }
                 when (u.esito) {
                     Esito.CARTELLA_SVUOTATA -> avviso("La cartella risulta svuotata. Non ho cancellato nulla dalla rubrica. Se l'hai scollegata per errore, rimettila; altrimenti posso riempirla di nuovo con i contatti di questo telefono.") {
                         TextButton({ fai { Sincronia.esegui(this@SincroniaActivity, riempi = true) } }) { Text("Riempi di nuovo") }

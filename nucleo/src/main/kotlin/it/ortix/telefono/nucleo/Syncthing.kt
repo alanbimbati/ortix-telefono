@@ -217,6 +217,9 @@ object Valuta {
         else -> Verdetto(StatoSyncthing.NON_COLLEGATA, listOf(p.testo), problema = p)
     }
 
+    /** Verificato con la 2.1.7: chi ignora un file risulta averlo, in completion, remoteneed e availability. */
+    private const val AVVERTENZA = "Lo conferma Syncthing adesso. Se l'altro dispositivo ignora dei file, da qui non si vede."
+
     private fun pulito(p: String) = p.trimEnd('/').replace(Regex("^/sdcard(?=/|$)"), "/storage/emulated/0")
 
     private fun conferma(c: ClienteSyncthing, segnale: Segnale?, percorso: String?, locali: Map<String, FileVisto>, indizi: List<String>, ora: (Long) -> String): Verdetto {
@@ -258,7 +261,6 @@ object Valuta {
         // 3. quello che manca agli altri
         val connessi = c.oggetto("system/connections")["connections"] as? JsonObject
         val visti = c.oggetto("stats/device")
-        val recenti = locali.entries.sortedByDescending { it.value.modificato }.take(3).map { if (sotto.isEmpty()) it.key else "$sotto/${it.key}" }
         val aggiornati = ArrayList<String>(); var manca = false
         for (d in altri) {
             val nome = dispositivi[d].testo("name").ifEmpty { d.take(7) }
@@ -274,22 +276,16 @@ object Valuta {
                 mancano > 0 -> { manca = true; note += "$nome: ${if (mancano == 1L) "manca un elemento" else "mancano $mancano elementi"}$ultimo." }
                 !acceso -> note += "$nome: era aggiornato all'ultimo contatto$ultimo."
                 remoto == "paused" -> note += "$nome: ha messo in pausa la cartella."
-                // per Syncthing chi ignora un file è comunque completo: si controlla che i più recenti ci siano davvero
-                recenti.any { d !in disponibile(c, id, it) } -> note += "$nome: non dichiara di avere i file più recenti; forse li ignora."
                 else -> aggiornati += nome
             }
         }
         return when {
             arrivo > 0 || nuovi > 0 -> inCorso(note)
-            aggiornati.isNotEmpty() -> Verdetto(StatoSyncthing.AGGIORNATA, note + indizi, aggiornati)
+            aggiornati.isNotEmpty() -> Verdetto(StatoSyncthing.AGGIORNATA, listOf(AVVERTENZA) + note + indizi, aggiornati)
             manca -> inCorso(note)
             else -> solo(*note.toTypedArray())
         }
     }
-
-    private fun disponibile(c: ClienteSyncthing, id: String, nome: String): Set<String> = try {
-        c.oggetto("db/file", "folder" to id, "file" to nome).oggetti("availability").filter { !it.vero("fromTemporary") }.map { it.testo("id") }.toSet()
-    } catch (_: ClienteSyncthing.NonTrovato) { emptySet() }
 
     /** I file dell'app nell'indice di Syncthing: nome visto dalla cartella dei dati → dimensione e data. */
     private fun registrati(c: ClienteSyncthing, id: String, sotto: String): Map<String, Pair<Long, Long>> {

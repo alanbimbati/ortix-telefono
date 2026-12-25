@@ -54,7 +54,7 @@ object Sincronia {
         turno.withLock {
             // una cartella diversa può essere vuota: non è quella che si è svuotata
             if (cartella(c) != uri) apriStato(c).dimenticaCartella()
-            prefs(c).edit().putString("cartella", uri.toString()).commit()
+            prefs(c).edit().putString("cartella", uri.toString()).remove("superiore").commit()
         }
         programma(c)
     }

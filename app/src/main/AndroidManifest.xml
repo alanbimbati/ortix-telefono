@@ -197,6 +197,7 @@
         <activity android:name="it.ortix.telefono.ui.SpamActivity" android:exported="false" android:label="Blocco spam" android:configChanges="orientation|screenSize" />
         <activity android:name="it.ortix.telefono.ui.OrganizzaActivity" android:exported="false" android:label="Organizza contatti" android:configChanges="orientation|screenSize" />
         <activity android:name="it.ortix.telefono.ui.SincroniaActivity" android:exported="false" android:label="Sincronizzazione" android:configChanges="orientation|screenSize" />
+        <activity android:name="it.ortix.telefono.ui.SyncthingActivity" android:exported="false" android:label="Syncthing" android:configChanges="orientation|screenSize" />
         <activity android:name="it.ortix.telefono.ui.InfoActivity" android:exported="false" android:label="Informazioni" />
 
         <service android:name="it.ortix.telefono.sync.ServizioSincronia" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
