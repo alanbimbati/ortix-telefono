@@ -37,4 +37,4 @@ Fonti: [comunicato AGCOM](https://www.agcom.it/comunicazione/comunicati-stampa/n
 
 **Non esiste una lista aperta valida per l'Italia.** L'app non ne include nessuna e non promette un'efficacia, che non è stata misurata. Può importare i formati delle prime due.
 
-L'app non ha il permesso Internet: la lista si scarica intera dal browser e si importa come file. Nessun numero esce dal telefono per il controllo.
+L'app non si collega a Internet: la lista si scarica intera dal browser e si importa come file. Nessun numero esce dal telefono per il controllo.

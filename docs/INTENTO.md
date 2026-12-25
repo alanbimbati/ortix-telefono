@@ -32,7 +32,7 @@ Moduli: `app` (telefono e schermate nuove), `rubrica` (contatti), `commons`, `nu
 9. Un contatto cancellato non riappare; una modifica che l'altro dispositivo non aveva visto prevale sulla cancellazione.
 10. Il registro chiamate non si sincronizza finché l'utente non lo accende.
 11. **Senza Google Play Services**: niente Play Services, Firebase, ML Kit, Play Core o Billing, nemmeno transitivi o nella release. Verifica sull'albero delle dipendenze della release, sull'APK finale (classi e manifesto) e su un emulatore AOSP senza Google.
-12. Nessun permesso Internet.
+12. Nessun dato verso Internet. Dalla 0.1.2 il permesso Internet c'è, solo per chiedere conferma a Syncthing sullo stesso telefono: vedi [Riconoscere Syncthing](SYNCTHING.md).
 13. L'utente torna all'app Telefono precedente dalle Impostazioni.
 
 ## Funzioni di Google Telefono
