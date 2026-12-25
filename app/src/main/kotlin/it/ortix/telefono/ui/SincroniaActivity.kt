@@ -40,6 +40,8 @@ class SincroniaActivity : BaseComposeActivity() {
     private fun fai(azione: () -> Unit) {
         lifecycleScope.launch {
             occupato = true
+            // il primo giro con molti contatti dura minuti: intanto si mostra quello che già si sa
+            if (dati == null) dati = Dati(Sincronia.nomeCartella(this@SincroniaActivity), Sincronia.ultimo(this@SincroniaActivity), emptyList(), emptyList(), 0, Sincronia.registroAttivo(this@SincroniaActivity), emptyList())
             dati = withContext(Dispatchers.IO) {
                 val c = this@SincroniaActivity
                 runCatching(azione).onFailure { e -> withContext(Dispatchers.Main) { toast(e.message ?: "Operazione non riuscita") } }
@@ -68,6 +70,7 @@ class SincroniaActivity : BaseComposeActivity() {
                 return@Schermata
             }
             item { Riga("Cartella", d.cartella) { TextButton({ scegli.launch(null) }) { Text("Cambia") } } }
+            if (occupato) testo("Sincronizzazione in corso. Con migliaia di contatti la prima volta può durare diversi minuti; puoi uscire, riprende da dove è arrivata.")
             d.ultimo?.let { u ->
                 item { Riga(if (u.esito == Esito.FATTO) "Tutto sincronizzato" else "Da controllare", "${u.contatti} contatti · ${quando(u.quando)}") { TextButton({ fai { Sincronia.esegui(this@SincroniaActivity) } }, enabled = !occupato) { Text("Adesso") } } }
                 when (u.esito) {

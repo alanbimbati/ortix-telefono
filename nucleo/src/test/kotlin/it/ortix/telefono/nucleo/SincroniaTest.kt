@@ -42,8 +42,14 @@ class Telefono(val id: String, base: File, var orologio: Long = 1_700_000_000_00
     val privata = File(base, "$id-privata")
     val rubrica = RubricaFinta()
     var avvolgi: (Cartella) -> Cartella = { it }
+    var letti = 0
+    /** Data dei file ricavata dal contenuto: i test girano in pochi millisecondi e le date vere coinciderebbero. */
+    private fun datata(v: Cartella) = object : Cartella by v {
+        override fun elenca(sotto: String) = v.elenca(sotto).map { it.copy(modificato = 1 + java.util.zip.CRC32().apply { update(v.leggi(sotto, it.nome)) }.value) }
+        override fun leggi(sotto: String, nome: String): ByteArray { if (sotto == "contatti") letti++; return v.leggi(sotto, nome) }
+    }
     fun giro(riempi: Boolean = false, massa: SceltaMassa = SceltaMassa.CHIEDI) =
-        Sincronizzatore(id, Stato(privata), rubrica, avvolgi(CartellaFile(cartella)), { orologio }).esegui(riempi, massa)
+        Sincronizzatore(id, Stato(privata), rubrica, avvolgi(datata(CartellaFile(cartella))), { orologio }).esegui(riempi, massa)
     fun file(sotto: String) = File(cartella, sotto).listFiles().orEmpty().sortedBy { it.name }
 }
 
@@ -200,6 +206,23 @@ class SincroniaTest {
         assertArrayEquals("il file rovinato torna intero", intero, f.readBytes())
         File(f.parentFile, "da fuori.vcf").writeText("BEGIN:VCARD\nVERSION:3.0\nFN:Esterno\nTEL:3335550109\nEND:VCARD\n")
         a.giro(); assertTrue("Esterno" in a.rubrica.nomi())
+    }
+
+    @Test fun `i file invariati non si rileggono, quelli cambiati sì`() {
+        repeat(5) { a.rubrica.crea(c("n$it", "333555010$it")) }; a.giro(); a.giro()
+        a.letti = 0; a.giro(); assertEquals("nulla di nuovo", 0, a.letti)
+        // stessa dimensione, data diversa
+        val f = a.file("contatti").first { "n3" in it.readText() }; f.writeText(f.readText().replace("3335550103", "3335550193"))
+        a.giro(); assertEquals(1, a.letti); assertTrue(a.rubrica.vivi().any { it.telefoni.single().valore == "3335550193" })
+        a.giro() // il file modificato da fuori è stato riscritto con le versioni
+        a.letti = 0; a.rubrica.modifica("n1") { it.copy(note = "x") }; a.giro(); assertEquals("una modifica del telefono non fa rileggere", 0, a.letti)
+        assertTrue(a.file("contatti").any { "NOTE" in it.readText() })
+        a.giro(); assertEquals("il file scritto da qui si rilegge una volta", 1, a.letti)
+        a.letti = 0; a.orologio += 25 * 3_600_000L; a.giro(); assertEquals("una volta al giorno si rilegge tutto", 5, a.letti)
+        // un file che manca viene riscritto anche se era già noto
+        f.delete(); a.giro(); assertEquals(5, a.file("contatti").size)
+        // stato privato perso: si rilegge
+        a.letti = 0; a.privata.deleteRecursively(); a.giro(); assertEquals(5, a.letti); assertEquals(5, a.rubrica.vivi().size)
     }
 
     @Test fun `app chiusa durante la scrittura in qualunque momento`() {

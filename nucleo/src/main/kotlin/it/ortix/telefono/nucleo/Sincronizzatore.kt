@@ -68,7 +68,20 @@ class Stato(private val radice: File) {
     fun testo(nome: String): String? = File(radice, nome).takeIf { it.exists() }?.readText()
     fun salvaTesto(nome: String, valore: String?) { if (valore == null) File(radice, nome).delete() else atomica(File(radice, nome), valore.toByteArray()) }
 
+    /** File della cartella già letti e uniti allo stato: se dimensione e data non cambiano non serve rileggerli. */
+    fun visti(): Map<String, Visto> = testo(VISTI)?.lines().orEmpty().mapNotNull { r ->
+        val p = r.split('\t')
+        if (p.size != 5) null else runCatching { p[0] to Visto(p[1].toLong(), p[2].toLong(), p[3], p[4]) }.getOrNull()
+    }.toMap()
+
+    fun salvaVisti(v: Map<String, Visto>) = salvaTesto(VISTI, v.entries.filter { (k, x) -> (k + x.uid).none { it in "\t\r\n" } }
+        .joinToString("\n") { (k, x) -> "$k\t${x.dimensione}\t${x.modificato}\t${x.impronta}\t${x.uid}" })
+
+    /** Da chiamare quando si sceglie un'altra cartella. */
+    fun dimenticaCartella() { salvaTesto("cartella-inizializzata", null); salvaTesto(VISTI, null); salvaTesto("rilettura", null) }
+
     companion object {
+        private const val VISTI = "file-visti"
         fun atomica(f: File, byte: ByteArray) {
             val t = File(f.path + ".nuovo")
             t.outputStream().use { it.write(byte); it.fd.sync() }
@@ -76,6 +89,8 @@ class Stato(private val radice: File) {
         }
     }
 }
+
+data class Visto(val dimensione: Long, val modificato: Long, val impronta: String, val uid: String)
 
 /** Che cosa fare di una cancellazione che sembra un incidente. */
 enum class SceltaMassa { CHIEDI, CONFERMA, RIPRISTINA }
@@ -108,6 +123,11 @@ class Sincronizzatore(
         const val FORMATO = 1
         const val GIORNI_CESTINO = 90L
         private const val INIZIALIZZATA = "cartella-inizializzata"
+        private const val RILETTURA = "rilettura"
+        /** Ogni tanto si rilegge tutto comunque, nel caso un file sia cambiato senza cambiare data e dimensione. */
+        private const val OGNI_QUANTO_TUTTO = 24 * 3_600_000L
+        /** Un file appena scritto potrebbe cambiare ancora nello stesso istante: si rilegge al giro dopo. */
+        private const val TROPPO_RECENTE = 3_000L
         private val CONFLITTO = Regex("^(.*)\\.sync-conflict-\\d{8}-\\d{6}(?:-[A-Z0-9]+)?(\\.[^.]*)?$")
 
         /** Nome originale di un file `.sync-conflict-*` di Syncthing, altrimenti il nome stesso. */
@@ -132,10 +152,13 @@ class Sincronizzatore(
         val illeggibili = ArrayList<String>()
         val copie: Map<String, List<Copia>>
         val remoti: Map<String, Doc>
-        val contenuti = HashMap<Copia, ByteArray>()
+        val contenuti = HashMap<Copia, String>()
+        val visti = HashMap<String, Visto>()
+        val ora = adesso()
+        val tutto = stato.testo(RILETTURA)?.toLongOrNull()?.let { ora - it !in 0 until OGNI_QUANTO_TUTTO } ?: true
         try {
             controllaSegno(riempi)?.let { return Rapporto(it, contaVivi(), inAttesa = inAttesa) }
-            val lette = leggiFile(illeggibili, contenuti)
+            val lette = leggiFile(illeggibili, contenuti, visti, if (tutto) emptyMap() else stato.visti(), ora)
             copie = lette.first; remoti = lette.second
         } catch (e: IOException) {
             return Rapporto(Esito.CARTELLA_NON_RAGGIUNGIBILE, contaVivi(), inAttesa = inAttesa, dettaglio = e.message.orEmpty())
@@ -164,6 +187,9 @@ class Sincronizzatore(
                 scriviFile(uid, d, copie[uid].orEmpty(), contenuti)
             } catch (e: IOException) { errore = e.message ?: "errore di scrittura" }
         }
+        // solo ora il contenuto dei file letti è nello stato privato; quello sospeso va riletto
+        stato.salvaVisti(visti.filterValues { it.uid !in inAttesa })
+        if (tutto) stato.salvaTesto(RILETTURA, ora.toString())
         return Rapporto(
             if (errore == null) Esito.FATTO else Esito.CARTELLA_NON_RAGGIUNGIBILE, contaVivi(),
             stato.tutti().values.count { !it.eliminato && it.inConflitto().any { k -> k in RigaVcard.UNICI } },
@@ -226,17 +252,25 @@ class Sincronizzatore(
         return null
     }
 
-    private fun leggiFile(illeggibili: MutableList<String>, contenuti: MutableMap<Copia, ByteArray>): Pair<Map<String, List<Copia>>, Map<String, Doc>> {
+    private fun leggiFile(illeggibili: MutableList<String>, contenuti: MutableMap<Copia, String>, visti: MutableMap<String, Visto>, prima: Map<String, Visto>, ora: Long): Pair<Map<String, List<Copia>>, Map<String, Doc>> {
         val copie = HashMap<String, MutableList<Copia>>()
         val remoti = HashMap<String, Doc>()
         for (sotto in listOf(CONTATTI, CESTINO)) for (f in cartella.elenca(sotto)) {
             if (ignorato(f.nome) || !f.nome.endsWith(".vcf", true)) continue
             val c = Copia(sotto, f)
+            val chiave = "$sotto/${f.nome}"
+            val noto = prima[chiave]
+            if (noto != null && noto.dimensione == f.dimensione && noto.modificato == f.modificato && stato[noto.uid] != null) {
+                visti[chiave] = noto; contenuti[c] = noto.impronta
+                copie.getOrPut(noto.uid) { ArrayList() } += c
+                continue
+            }
             val byte = cartella.leggi(sotto, f.nome)
             try {
                 val letto = Vcard.leggi(byte)
                 val uid = letto.uid ?: originale(f.nome).dropLast(4)
-                contenuti[c] = byte
+                contenuti[c] = impronta(byte)
+                if (f.modificato > 0 && kotlin.math.abs(ora - f.modificato) > TROPPO_RECENTE) visti[chiave] = Visto(f.dimensione, f.modificato, impronta(byte), uid)
                 copie.getOrPut(uid) { ArrayList() } += c
                 remoti[uid] = remoti[uid]?.unisci(letto.doc) ?: letto.doc
             } catch (_: Vcard.Illeggibile) {
@@ -273,16 +307,18 @@ class Sincronizzatore(
 
     private fun impronta(campi: Map<String, String>) = RigaVcard.impronta(campi.toSortedMap().toString())
 
+    private fun impronta(byte: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(byte).joinToString("") { "%02x".format(it) }
+
     private fun nomeFile(uid: String): String {
         val sicuro = uid.map { if (it.isLetterOrDigit() && it.code < 128 || it in "-_") it else '_' }.joinToString("").take(80)
         return (if (sicuro == uid) sicuro else sicuro + "-" + RigaVcard.impronta(uid)) + ".vcf"
     }
 
-    private fun scriviFile(uid: String, d: Doc, copie: List<Copia>, contenuti: Map<Copia, ByteArray>) {
+    private fun scriviFile(uid: String, d: Doc, copie: List<Copia>, contenuti: Map<Copia, String>) {
         val sotto = if (d.eliminato) CESTINO else CONTATTI
         val byte = Vcard.scrivi(uid, d)
         val principale = copie.filter { it.sotto == sotto && originale(it.file.nome) == it.file.nome }.minByOrNull { it.file.nome }
-        if (principale == null || !contenuti.getValue(principale).contentEquals(byte)) {
+        if (principale == null || contenuti.getValue(principale) != impronta(byte)) {
             cartella.scrivi(sotto, principale?.file?.nome ?: nomeFile(uid), byte)
         }
         for (c in copie) if (c != principale) cartella.elimina(c.sotto, c.file.nome)

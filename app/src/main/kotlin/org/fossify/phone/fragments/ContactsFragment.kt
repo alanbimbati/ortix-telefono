@@ -44,8 +44,9 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
     }
 
     override fun setupFragment() {
+        // finché l'elenco non è stato letto non si può dire che è vuoto
         val placeholderResId = if (context.hasPermission(PERMISSION_READ_CONTACTS)) {
-            R.string.no_contacts_found
+            R.string.loading
         } else {
             R.string.could_not_access_contacts
         }
@@ -110,6 +111,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
         setupLetterFastScroller(contacts)
         if (contacts.isEmpty()) {
             binding.apply {
+                if (context.hasPermission(PERMISSION_READ_CONTACTS)) fragmentPlaceholder.text = context.getString(R.string.no_contacts_found)
                 fragmentPlaceholder.beVisible()
                 fragmentPlaceholder2.beVisible()
                 fragmentList.beGone()
