@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import ezvcard.Ezvcard
 import ezvcard.VCardVersion
+import ezvcard.io.text.VCardReader
 import it.ortix.telefono.nucleo.*
 import it.ortix.telefono.sync.Conto
 import it.ortix.telefono.sync.RubricaAndroid
@@ -29,12 +30,12 @@ import org.fossify.commons.helpers.ContactsHelper
 import org.fossify.commons.models.contacts.Group
 import org.fossify.contacts.activities.GroupContactsActivity
 import org.fossify.contacts.helpers.GROUP
-import java.util.UUID
 
 class OrganizzaActivity : BaseComposeActivity() {
     private data class Dati(val nostri: List<RigaRubrica>, val altri: List<Contatto>, val gruppi: List<Group>, val doppioni: List<List<RigaRubrica>>)
     private var dati by mutableStateOf<Dati?>(null)
     private var occupato by mutableStateOf(false)
+    private var avanzamento by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +57,7 @@ class OrganizzaActivity : BaseComposeActivity() {
                 Dati(nostri, rubrica.altri(), ContactsHelper(c).getStoredGroupsSync().sortedBy { it.title }, Duplicati.trova(nostri.map { it.contatto }).map { g -> g.map { nostri[it] } })
             }
             occupato = false
+            avanzamento = 0
         }
     }
 
@@ -64,9 +66,9 @@ class OrganizzaActivity : BaseComposeActivity() {
         val rubrica = RubricaAndroid(this)
         val presenti = rubrica.leggi().orEmpty().filter { !it.eliminato }.map { impronta(it.contatto) }.toMutableSet()
         val nuovi = rubrica.altri().filter { presenti.add(impronta(it)) }
-        nuovi.forEach { rubrica.inserisci(UUID.randomUUID().toString(), it) }
+        val fatti = rubrica.inserisciTutti(nuovi.asSequence()) { avanzamento = it }
         Sincronia.richiedi(this)
-        if (nuovi.isEmpty()) "Erano già tutti nell'account Ortix" else "${nuovi.size} contatti copiati"
+        if (nuovi.isEmpty()) "Erano già tutti nell'account Ortix" else "$fatti contatti copiati"
     }
 
     private fun impronta(c: Contatto) = c.nomeVisibile().lowercase() + c.telefoni.mapNotNull { Numeri.chiave(it.valore) }.sorted() + c.email.map { it.valore.lowercase() }.sorted()
@@ -80,16 +82,17 @@ class OrganizzaActivity : BaseComposeActivity() {
     }
 
     private fun importa(uri: Uri) = fai {
-        val schede = contentResolver.openInputStream(uri)!!.use { Ezvcard.parse(it).all() }
-        val rubrica = RubricaAndroid(this)
-        var fatti = 0
-        for (s in schede) runCatching {
-            val doc = Vcard.leggi(Ezvcard.write(s).version(VCardVersion.V3_0).prodId(false).go().toByteArray()).doc
-            rubrica.inserisci(UUID.randomUUID().toString(), Contatto.da(doc.valori()))
-            fatti++
+        var letti = 0
+        val fatti = contentResolver.openInputStream(uri)!!.use { flusso ->
+            val lettore = VCardReader(flusso.buffered())
+            val contatti = generateSequence { lettore.readNext() }.mapNotNull { scheda ->
+                letti++
+                runCatching { Contatto.da(Vcard.leggi(Ezvcard.write(scheda).version(VCardVersion.V3_0).prodId(false).go().toByteArray()).doc.valori()) }.getOrNull()
+            }
+            RubricaAndroid(this).inserisciTutti(contatti) { avanzamento = it }
         }
         Sincronia.richiedi(this)
-        if (fatti == schede.size) "$fatti contatti importati" else "$fatti contatti importati su ${schede.size}"
+        if (fatti == letti) "$fatti contatti importati" else "$fatti contatti importati su $letti"
     }
 
     private fun esporta(uri: Uri) = fai {
@@ -110,6 +113,7 @@ class OrganizzaActivity : BaseComposeActivity() {
         val d = dati
         Schermata("Organizza contatti", this) {
             item { Box(Modifier.fillMaxWidth().height(4.dp)) { if (occupato) LinearProgressIndicator(Modifier.fillMaxWidth()) } }
+            if (avanzamento > 0) testo("Contatti scritti finora: $avanzamento")
             if (d == null) return@Schermata
             titolo("Dove stanno i contatti")
             item { Riga("Account Ortix", "${d.nostri.size} contatti. Sono nella rubrica di sistema, visibili alle altre app, e sono quelli che si sincronizzano.") }

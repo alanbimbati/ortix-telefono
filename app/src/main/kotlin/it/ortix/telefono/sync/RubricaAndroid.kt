@@ -93,14 +93,43 @@ class RubricaAndroid(private val c: Context) : RubricaTelefono {
         return Base64.getEncoder().encodeToString(byte)
     }
 
-    override fun inserisci(uid: String, contatto: Contatto): Long {
+    override fun inserisci(uid: String, contatto: Contatto): Long =
+        ContentUris.parseId(r.applyBatch(ContactsContract.AUTHORITY, ArrayList(operazioni(uid, contatto, 0)))[0].uri!!)
+
+    /**
+     * Molti contatti in poche transazioni: una per contatto costa decine di millisecondi.
+     * Se un blocco non entra si riprova un contatto alla volta. Restituisce quanti ne ha scritti.
+     */
+    fun inserisciTutti(contatti: Sequence<Contatto>, avanzamento: (Int) -> Unit = {}): Int {
+        var fatti = 0; var peso = 0
+        val blocco = ArrayList<Pair<String, Contatto>>(); val op = ArrayList<ContentProviderOperation>()
+        fun scrivi() {
+            if (blocco.isEmpty()) return
+            fatti += runCatching { r.applyBatch(ContactsContract.AUTHORITY, op); blocco.size }
+                .getOrElse { blocco.count { (uid, k) -> runCatching { inserisci(uid, k) }.isSuccess } }
+            blocco.clear(); op.clear(); peso = 0
+            avanzamento(fatti)
+        }
+        for (k in contatti) {
+            // una transazione regge 500 operazioni e meno di 1 MB in tutto
+            val pesoSuo = k.foto.length * 3 / 4
+            if (blocco.size >= 50 || op.size > 350 || peso + pesoSuo > FOTO_MASSIMA) scrivi()
+            val uid = java.util.UUID.randomUUID().toString()
+            val sue = runCatching { operazioni(uid, k, op.size) }.getOrNull() ?: continue
+            op += sue; blocco += uid to k; peso += pesoSuo
+        }
+        scrivi()
+        return fatti
+    }
+
+    private fun operazioni(uid: String, contatto: Contatto, base: Int): List<ContentProviderOperation> {
         val op = arrayListOf(ContentProviderOperation.newInsert(sync(RawContacts.CONTENT_URI))
             .withValue(RawContacts.ACCOUNT_NAME, Conto.NOME).withValue(RawContacts.ACCOUNT_TYPE, tipo)
             .withValue(RawContacts.SOURCE_ID, uid).withValue(RawContacts.STARRED, if (contatto.preferito) 1 else 0).build())
         pezzi(contatto).values.flatten().forEach { v ->
-            op += ContentProviderOperation.newInsert(sync(Data.CONTENT_URI)).withValueBackReference(Data.RAW_CONTACT_ID, 0).withValues(v).build()
+            op += ContentProviderOperation.newInsert(sync(Data.CONTENT_URI)).withValueBackReference(Data.RAW_CONTACT_ID, base).withValues(v).build()
         }
-        return ContentUris.parseId(r.applyBatch(ContactsContract.AUTHORITY, op)[0].uri!!)
+        return op
     }
 
     override fun aggiorna(riga: RigaRubrica, contatto: Contatto): Boolean {
