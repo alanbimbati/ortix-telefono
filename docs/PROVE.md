@@ -1,12 +1,12 @@
 # Prove
 
-24 dicembre 2026, versione 0.1.0 firmata. Solo contatti e numeri finti. Mai composto un numero di emergenza vero.
+24 e 25 dicembre 2026, versioni 0.1.0 e 0.1.1 firmate. Solo contatti e numeri finti. Mai composto un numero di emergenza vero.
 
-Emulatore `ortix_telefono_a`: Android 15 AOSP, senza Google Play services. Il PC non dava accesso a KVM, quindi girava in emulazione software, molto più lento di un telefono: i tempi visti qui non dicono nulla su un telefono vero.
+Emulatore `ortix_telefono_a`: Android 15 AOSP, senza Google Play services. Le tabelle «chiamate simulate» e «sincronizzazione» sono della 0.1.0, senza KVM. Chiamate multiple, conferenza e rubrica grande sono della 0.1.1, con KVM. I tempi non valgono per un telefono vero.
 
 ## Automatiche
 
-`./gradlew :nucleo:test`: 42 test, 0 falliti. Regole di blocco, numeri (+39, 0039, senza prefisso), vCard, unione, conflitti, cancellazioni, cartella vuota o sparita, file parziali, orologi sfasati, uso casuale su due dispositivi.
+`./gradlew :nucleo:test`: 46 test, 0 falliti. Regole di blocco, numeri (+39, 0039, senza prefisso), vCard, unione, conflitti, cancellazioni, cartella vuota o sparita, file parziali, orologi sfasati, scelta della chiamata in primo piano, file invariati non riletti, uso casuale su due dispositivi.
 
 `strumenti/verifica-senza-google.sh`: nell'APK nessuna classe, voce di manifest o file di Google Play services, Firebase, ML Kit, Play Core o Billing; nessuna fra le 329 librerie; permesso Internet assente.
 
@@ -33,6 +33,33 @@ Emulatore `ortix_telefono_a`: Android 15 AOSP, senza Google Play services. Il PC
 | Riavvio, dopo lo sblocco e a sistema scarico | App e blocco attivi |
 | Import vCard 2.1, 3.0 e 4.0, doppioni, esportazione, nuovo contatto | Sì, visibili nella rubrica di sistema |
 
+## Più chiamate insieme (0.1.1)
+
+Il modem dell'emulatore consegna una sola chiamata in arrivo. `strumenti/operatore-finto` è un'app di prova che fa da operatore e passa dal vero sistema Telecom di Android.
+
+| Prova | Esito |
+|---|---|
+| Seconda chiamata in arrivo durante una in corso | Squilla in primo piano; rispondendo, la prima va in attesa |
+| Scambio | Nomi e tempi giusti |
+| Unione in conferenza, elenco dei partecipanti, separazione | Sì |
+| Terza chiamata con due già aperte, rifiutata | Le altre due restano |
+| Chiusura di una sola, poi dell'ultima | Resta l'altra, poi si chiude la schermata |
+
+Schermate 39, 40 e 41 (e 42 per la sincronizzazione in corso) in `docs/schermate`.
+
+## Rubrica grande: 3004 contatti finti, 300 con foto
+
+| Prova | Esito |
+|---|---|
+| Avvio a freddo | Circa 3 secondi, con una compilazione in corso sul PC |
+| Ricerca T9 | Trova i contatti giusti |
+| Chiamata da un contatto, app chiusa | Nome e foto nell'avviso |
+| Importare 3000 contatti da un file | Circa 4 minuti, con avanzamento. Il collo di bottiglia è la rubrica di Android |
+| Scrivere i file nella cartella vuota | Circa 10 al secondo, cinque minuti in tutto |
+| Primo giro, con tutti i file da leggere | Oltre 3 minuti |
+| Giro senza novità | Circa 24 secondi; prima ne servivano oltre 120 solo per rileggere i file |
+| Telefono nuovo che riprende i contatti dalla cartella | 3004 su 3004, nessun doppione, anche interrompendolo a metà con un aggiornamento dell'app. **Lento**: circa 6 contatti al secondo, una decina di minuti; se si interrompe rilegge prima tutti i file |
+
 ## Sincronizzazione, app vera e secondo telefono finto
 
 `SecondoTelefono.kt` usa lo stesso nucleo su una seconda cartella e imita Syncthing, conflitti compresi.
@@ -54,13 +81,24 @@ Emulatore `ortix_telefono_a`: Android 15 AOSP, senza Google Play services. Il PC
 - La notifica di chiamata aspettava la lettura di tutta la rubrica; ora dopo un secondo mostra il numero.
 - Mentre squillava diceva «Chiamata in corso».
 
+Nella 0.1.1:
+
+- Una seconda chiamata in arrivo restava nascosta dietro quella in corso; con tre linee non se ne vedeva nessuna.
+- Chiudendone una si chiudeva la schermata di tutte; una chiamata nuova entro tre secondi spariva.
+- L'importazione scriveva un contatto per volta: ora a blocchi, con avanzamento.
+- Ogni giro di sincronizzazione rileggeva tutti i file, circa due minuti con 3000 contatti. Ora solo quelli cambiati, più una rilettura completa al giorno.
+- Durante il primo giro, e subito dopo aver scelto la cartella, la schermata della sincronizzazione non spiegava nulla: ora dice che cosa sta facendo.
+- All'avvio l'elenco diceva «Nessun contatto trovato» mentre stava ancora leggendo.
+
 ## Non provato
 
 - Telefono vero, rete vera, qualità dell'audio, consumo di batteria.
 - **Doppia SIM**: la scelta della SIM viene da Fossify, qui non è stata provata.
 - Bluetooth, auricolari, sensore di prossimità, segreteria.
-- Seconda chiamata **in arrivo** e conferenza: il modem dell'emulatore non le consegna.
+- Seconda chiamata e conferenza con un operatore vero: provate solo con quello finto.
 - Numero nascosto e regola «numeri esteri»: solo test automatici.
 - Syncthing vero e permesso della cartella revocato dalle impostazioni (provata la cartella sparita).
-- Rubriche grandi, altre versioni di Android, lettori di schermo.
+- Fluidità dello scorrimento con molti contatti: la grafica dell'emulatore è simulata.
+- Protezione dalle cancellazioni in massa con 3000 contatti nell'app: solo test automatici.
+- Altre versioni di Android, lettori di schermo.
 - Quanto spam ferma nella realtà: non misurato.

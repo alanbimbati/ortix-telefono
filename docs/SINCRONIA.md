@@ -27,6 +27,8 @@ Nessun database nella cartella. Lo stato locale sta nella memoria privata dell'a
 
 All'apertura della schermata, poco dopo una modifica alla rubrica e circa ogni 15 minuti in sottofondo. Android può ritardarla con il risparmio energetico.
 
+I file che non hanno cambiato data e dimensione non si rileggono; una volta al giorno si rilegge tutto. Il primo giro con migliaia di contatti dura minuti (circa dieci con 3000 contatti su un telefono nuovo). Se si interrompe, rilegge i file e aggiunge solo i contatti che mancano.
+
 ## Limiti
 
 - Si sincronizza solo l'account Ortix. I contatti di altri account si possono copiare.
