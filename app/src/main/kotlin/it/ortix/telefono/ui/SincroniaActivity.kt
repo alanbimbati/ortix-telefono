@@ -55,7 +55,12 @@ class SincroniaActivity : BaseComposeActivity() {
     @Composable
     private fun Contenuto() {
         val scegli = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u ->
-            if (u != null) fai { Sincronia.scegliCartella(this, u); Sincronia.esegui(this) }
+            if (u != null) fai {
+                Sincronia.scegliCartella(this, u)
+                // si vede subito la cartella scelta, prima di un giro che può durare minuti
+                dati = dati?.copy(cartella = Sincronia.nomeCartella(this), ultimo = null)
+                Sincronia.esegui(this)
+            }
         }
         var scollega by remember { mutableStateOf(false) }
         var registro by remember { mutableStateOf(false) }
