@@ -1,14 +1,14 @@
 # Prove
 
-24 e 25 dicembre 2026, versioni 0.1.0 e 0.1.1 firmate. Solo contatti e numeri finti. Mai composto un numero di emergenza vero.
+24 e 25 dicembre 2026, versioni 0.1.0, 0.1.1 e 0.1.2 firmate. Solo contatti e numeri finti. Mai composto un numero di emergenza vero.
 
 Emulatore `ortix_telefono_a`: Android 15 AOSP, senza Google Play services. Le tabelle «chiamate simulate» e «sincronizzazione» sono della 0.1.0, senza KVM. Chiamate multiple, conferenza e rubrica grande sono della 0.1.1, con KVM. I tempi non valgono per un telefono vero.
 
 ## Automatiche
 
-`./gradlew :nucleo:test`: 46 test, 0 falliti. Regole di blocco, numeri (+39, 0039, senza prefisso), vCard, unione, conflitti, cancellazioni, cartella vuota o sparita, file parziali, orologi sfasati, scelta della chiamata in primo piano, file invariati non riletti, uso casuale su due dispositivi.
+`./gradlew :nucleo:test`: 54 test, 0 falliti. Regole di blocco, numeri (+39, 0039, senza prefisso), vCard, unione, conflitti, cancellazioni, cartella vuota o sparita, file parziali, orologi sfasati, scelta della chiamata in primo piano, file invariati non riletti, uso casuale su due dispositivi.
 
-`strumenti/verifica-senza-google.sh`: nell'APK nessuna classe, voce di manifest o file di Google Play services, Firebase, ML Kit, Play Core o Billing; nessuna fra le 329 librerie; permesso Internet assente.
+`strumenti/verifica-senza-google.sh`: nell'APK nessuna classe, voce di manifest o file di Google Play services, Firebase, ML Kit, Play Core o Billing; nessuna fra le 329 librerie; permesso Internet assente fino alla 0.1.1. Dalla 0.1.2 c'è, limitato dalla configurazione di rete: vedi [SYNCTHING.md](SYNCTHING.md).
 
 ## Sull'emulatore, con chiamate simulate
 
@@ -74,6 +74,31 @@ Schermate 39, 40 e 41 (e 42 per la sincronizzazione in corso) in `docs/schermate
 | Cartella svuotata o sparita | Rubrica intatta, l'app lo spiega |
 | Registro chiamate | Spento all'inizio, chiede conferma; spegnendolo il file viene tolto |
 
+## Syncthing (0.1.2)
+
+Sull'emulatore, con Syncthing-Fork 2.2.0.2 vero e un secondo Syncthing 2.1.7 di prova sul PC. Solo dati finti.
+
+| Prova | Esito |
+|---|---|
+| Aggiornamento dalla 0.1.1 e installazione da zero | Riuscite, stessa firma |
+| Cartella senza segnale | «Non collegata», con la guida |
+| Syncthing non installato | Lo dice e offre la pagina di Syncthing-Fork |
+| Cartella con segnale, senza chiave | «Collegata a Syncthing», mai verde |
+| Segnale nella cartella superiore | Trovato dopo il consenso di Android |
+| Chiave copiata da Syncthing-Fork e incollata | «Aggiornata su NAS di prova»; appunti svuotati |
+| Chiave da un'esportazione (file finto con la chiave vera di prova) | Chiede conferma, poi si collega |
+| Chiave errata | Rifiutata, con spiegazione; resta «Collegata a Syncthing» |
+| File appena scritto | «In sincronizzazione», poi «Aggiornata» |
+| Altro dispositivo spento, modifica in attesa | «In sincronizzazione: manca un elemento», con data dell'ultimo contatto |
+| Syncthing fermato, poi riacceso | «Syncthing spento o non raggiungibile», poi «Aggiornata» |
+| Segnale solo in alto, con la chiave ma senza consenso per quella cartella | «Aggiornata su NAS di prova» |
+| Contatto aggiunto sul PC | Arriva nell'elenco del telefono |
+| Cancellazione della chiave | Torna «Collegata a Syncthing» |
+| Chiave cercata nel log, nei dati dell'app e nella cartella sincronizzata | Assente |
+| Cattura dello schermo dove si inserisce la chiave | Nera |
+
+Sul PC, con due Syncthing veri e il codice dell'app: certificato cambiato, la chiave non parte; cartella non seguita, «Non collegata».
+
 ## Difetti trovati e corretti
 
 - L'app non chiedeva di diventare quella predefinita.
@@ -90,6 +115,11 @@ Nella 0.1.1:
 - Durante il primo giro, e subito dopo aver scelto la cartella, la schermata della sincronizzazione non spiegava nulla: ora dice che cosa sta facendo.
 - All'avvio l'elenco diceva «Nessun contatto trovato» mentre stava ancora leggendo.
 
+Nella 0.1.2:
+
+- Il messaggio «chiave rifiutata» compariva in cima alla schermata, fuori vista: ora sta sotto il campo.
+- La guida usava nomi diversi da quelli di Syncthing-Fork.
+
 ## Non provato
 
 - Telefono vero, rete vera, qualità dell'audio, consumo di batteria.
@@ -97,7 +127,8 @@ Nella 0.1.1:
 - Bluetooth, auricolari, sensore di prossimità, segreteria.
 - Seconda chiamata e conferenza con un operatore vero: provate solo con quello finto.
 - Numero nascosto e regola «numeri esteri»: solo test automatici.
-- Syncthing vero e permesso della cartella revocato dalle impostazioni (provata la cartella sparita).
+- Il Syncthing di chi usa l'app, altre versioni di Syncthing-Fork, un'esportazione prodotta davvero da Syncthing-Fork, un Syncthing senza HTTPS.
+- Permesso della cartella revocato dalle impostazioni (provata la cartella sparita).
 - Fluidità dello scorrimento con molti contatti: la grafica dell'emulatore è simulata.
 - Protezione dalle cancellazioni in massa con 3000 contatti nell'app: solo test automatici.
 - Altre versioni di Android, lettori di schermo.

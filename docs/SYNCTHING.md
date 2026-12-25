@@ -31,7 +31,7 @@ Il verde esiste solo per «Aggiornata su».
 
 ## Che cosa è stato verificato
 
-Con Syncthing 2.1.7 sul PC e il sorgente di [Syncthing-Fork 2.2.0.2](https://github.com/researchxxl/syncthing-android/tree/v2.2.0.2).
+Con Syncthing 2.1.7 sul PC, Syncthing-Fork 2.2.0.2 sull'emulatore e il suo sorgente ([v2.2.0.2](https://github.com/researchxxl/syncthing-android/tree/v2.2.0.2)).
 
 - **Contenuto del segnale.** `.stfolder` contiene `syncthing-folder-xxxxxx.txt` con la riga `folderID: …`. Le cartelle create da versioni vecchie possono avere il segnale vuoto.
 - **Chiave predefinita.** Non esiste: Syncthing ne genera una casuale a ogni installazione.

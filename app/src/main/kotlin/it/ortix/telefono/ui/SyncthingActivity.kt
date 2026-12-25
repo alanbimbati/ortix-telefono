@@ -112,7 +112,8 @@ class SyncthingActivity : BaseComposeActivity() {
         Schermata("Syncthing", this) {
             item { Box(Modifier.fillMaxWidth().height(4.dp)) { if (occupato) LinearProgressIndicator(Modifier.fillMaxWidth()) } }
             item { StatoCartella(q?.verdetto) { TextButton({ fai {} }, enabled = !occupato) { Text("Ricontrolla") } } }
-            messaggio?.let { m -> avviso(m) }
+            // senza chiave il messaggio riguarda la chiave: sta sotto il campo, dove si guarda dopo «Collega»
+            if (q?.conChiave != false) messaggio?.let { m -> avviso(m) }
             if (q == null) return@Schermata
 
             if (q.installata) item { Pulsante("Apri Syncthing") { Syncthing.app(this@SyncthingActivity)?.let(::apri) } }
@@ -124,7 +125,7 @@ class SyncthingActivity : BaseComposeActivity() {
 
             if (q.verdetto.stato == StatoSyncthing.NON_COLLEGATA && q.verdetto.problema == null) {
                 titolo("Come collegare la cartella")
-                testo("1. Copia il percorso qui sotto.\n2. Apri Syncthing-Fork, scheda Cartelle, e tocca +.\n3. Come percorso scegli la stessa cartella.\n4. Accendi i dispositivi con cui condividerla e conferma.\n5. Accetta la cartella sull'altro dispositivo, poi torna qui e tocca «Ricontrolla».")
+                testo("1. Copia il percorso qui sotto.\n2. Apri Syncthing-Fork, scheda Cartelle, e tocca in alto a destra la cartella con il +.\n3. In «Directory» scegli la stessa cartella.\n4. In «Dispositivi» accendi quelli con cui condividerla, poi tocca «Crea».\n5. Accetta la cartella sull'altro dispositivo, poi torna qui e tocca «Ricontrolla».")
                 if (!q.segnale) {
                     testo("Hai già aggiunto a Syncthing una cartella più grande che contiene questa? Android non mi lascia guardare lì senza il tuo consenso.")
                     item { Pulsante("Guarda in una cartella superiore") { sopra.launch(Sincronia.cartella(this@SyncthingActivity)) } }
@@ -140,7 +141,7 @@ class SyncthingActivity : BaseComposeActivity() {
                 item { TextButton({ cancella = true }, Modifier.padding(horizontal = 4.dp)) { Text("Cancella la chiave") } }
             } else {
                 testo("Con la chiave l'app chiede a Syncthing, su questo telefono, se i dati sono arrivati agli altri dispositivi. Ogni installazione ha una chiave diversa.")
-                testo("1. Apri Syncthing-Fork e controlla che sia attivo.\n2. Vai in Impostazioni → Opzioni di Syncthing → Chiave API: un tocco la copia.\n3. Torna qui e incollala.")
+                testo("1. Apri Syncthing-Fork. Dev'essere in esecuzione: se è fermo, la scheda Stato dice perché.\n2. Vai in Impostazioni → Opzioni di Syncthing → Chiave API di Syncthing: un tocco la copia.\n3. Torna qui e incollala.")
                 item {
                     OutlinedTextField(chiave, { chiave = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), label = { Text("Chiave API") }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password))
@@ -151,6 +152,7 @@ class SyncthingActivity : BaseComposeActivity() {
                         Button({ collega(chiave) }, enabled = !occupato && chiave.isNotBlank()) { Text("Collega") }
                     }
                 }
+                messaggio?.let { m -> avviso(m) }
                 item { TextButton({ scegliFile.launch(arrayOf("application/zip", "text/xml", "application/xml", "application/octet-stream")) }, Modifier.padding(horizontal = 4.dp)) { Text("Ho già un'esportazione di Syncthing") } }
             }
         }
