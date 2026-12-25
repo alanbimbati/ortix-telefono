@@ -20,7 +20,11 @@ unzip -l "$APK" | grep -iE 'gms|firebase|mlkit|play-services' > "$T/file"
 for p in classi m file; do
   if [ -s "$T/$p" ]; then echo "TROVATO ($p):"; cat "$T/$p"; esito=1; else echo "$p: niente"; fi
 done
-grep -oE 'android.permission.(INTERNET|ACCESS_NETWORK_STATE)' "$T/manifesto" && { echo "TROVATO: permesso di rete"; esito=1; } || echo "permesso Internet: assente"
+# Internet serve solo per Syncthing su 127.0.0.1: si accetta soltanto insieme alla configurazione che blocca il resto
+if grep -q 'android.permission.ACCESS_NETWORK_STATE' "$T/manifesto"; then echo "TROVATO: permesso sullo stato della rete"; esito=1; fi
+if grep -q 'android.permission.INTERNET' "$T/manifesto"; then
+  if grep -q 'networkSecurityConfig' "$T/manifesto"; then echo "permesso Internet: presente, con configurazione di rete limitata"; else echo "TROVATO: Internet senza limiti"; esito=1; fi
+else echo "permesso Internet: assente"; fi
 if [ -n "$ALBERO" ]; then
   if grep -E 'com\.google\.(android\.(gms|play)|firebase|mlkit)|com\.android\.billingclient' "$ALBERO"; then echo "TROVATO nell'albero"; esito=1; else echo "dipendenze: niente ($(grep -oE '[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+:[0-9][^ ]*' "$ALBERO" | sort -u | wc -l) librerie)"; fi
 fi

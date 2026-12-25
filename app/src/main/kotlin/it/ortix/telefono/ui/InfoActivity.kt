@@ -17,7 +17,7 @@ class InfoActivity : BaseComposeActivity() {
             Schermata("Informazioni", this) {
                 item { Riga("Ortix Telefono", "Versione ${BuildConfig.VERSION_NAME}") }
                 titolo("I tuoi dati")
-                testo("L'app non ha il permesso di usare Internet e non contiene servizi Google. Numeri, contatti e registro escono dal telefono solo se scegli una cartella da sincronizzare con un'altra app.")
+                testo("L'app non si collega a Internet e non contiene servizi Google. Ha il permesso Internet perché Android lo richiede anche per parlare con Syncthing su questo stesso telefono, e lo usa solo se le dai la chiave. Numeri, contatti e registro escono dal telefono solo se scegli una cartella da sincronizzare con un'altra app.")
                 titolo("Tornare indietro")
                 item { Riga("Scegli l'app Telefono predefinita", "Apri «App Telefono» e seleziona quella che usavi prima.", { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }) }
                 titolo("Opera modificata")

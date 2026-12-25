@@ -127,7 +127,7 @@ class SpamActivity : BaseComposeActivity() {
                     if (d.registro.isNotEmpty()) item { TextButton({ aggiorna { RegistroBlocchi.svuota(this@SpamActivity) } }, Modifier.padding(horizontal = 4.dp)) { Text("Svuota il registro") } }
                 }
                 else -> {
-                    testo("Il controllo avviene sul telefono: il numero di chi chiama non esce mai. L'app non ha il permesso di usare Internet, quindi le liste si scaricano intere dal browser e si importano da qui.")
+                    testo("Il controllo avviene sul telefono: il numero di chi chiama non esce mai. L'app non si collega a Internet, quindi le liste si scaricano intere dal browser e si importano da qui.")
                     avviso("Non esiste oggi una lista aperta valida per l'Italia: quella italiana trovata contiene pochissimi numeri. Non aspettarti una protezione misurabile dalle liste; contano di più le tue regole.")
                     item { Riga("Che cosa fare con i numeri in lista", nome(d.regole.liste), { generale = Triple(RegoleDoc.LISTE, "Numeri in una lista spam", d.regole.liste) }) }
                     titolo("Liste importate")
