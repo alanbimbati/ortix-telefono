@@ -6,6 +6,7 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
 import android.telecom.VideoProfile
+import it.ortix.telefono.nucleo.Linee
 import org.fossify.phone.extensions.getStateCompat
 import org.fossify.phone.extensions.hasCapability
 import org.fossify.phone.extensions.isConference
@@ -22,11 +23,8 @@ class CallManager {
         private val listeners = CopyOnWriteArraySet<CallManagerListener>()
 
         fun onCallAdded(call: Call) {
-            this.call = call
             calls.add(call)
-            for (listener in listeners) {
-                listener.onPrimaryCallChanged(call)
-            }
+            updateState()
             call.registerCallback(object : Call.Callback() {
                 override fun onStateChanged(call: Call, state: Int) {
                     updateState()
@@ -54,47 +52,27 @@ class CallManager {
             }
         }
 
+        // Ortix: l'originale metteva in secondo piano la chiamata che squilla durante un'altra e, con tre linee, non ne mostrava nessuna
         fun getPhoneState(): PhoneState {
-            return when (calls.size) {
-                0 -> NoCall
-                1 -> SingleCall(calls.first())
-                2 -> {
-                    val active = calls.find { it.getStateCompat() == Call.STATE_ACTIVE }
-                    val newCall = calls.find { it.getStateCompat() == Call.STATE_CONNECTING || it.getStateCompat() == Call.STATE_DIALING }
-                    val onHold = calls.find { it.getStateCompat() == Call.STATE_HOLDING }
-                    if (active != null && newCall != null) {
-                        TwoCalls(newCall, active)
-                    } else if (newCall != null && onHold != null) {
-                        TwoCalls(newCall, onHold)
-                    } else if (active != null && onHold != null) {
-                        TwoCalls(active, onHold)
-                    } else {
-                        TwoCalls(calls[0], calls[1])
-                    }
-                }
-
-                else -> {
-                    val conference = calls.find { it.isConference() } ?: return NoCall
-                    val secondCall = if (conference.children.size + 1 != calls.size) {
-                        calls.filter { !it.isConference() }
-                            .subtract(conference.children.toSet())
-                            .firstOrNull()
-                    } else {
-                        null
-                    }
-                    if (secondCall == null) {
-                        SingleCall(conference)
-                    } else {
-                        val newCallState = secondCall.getStateCompat()
-                        if (newCallState == Call.STATE_ACTIVE || newCallState == Call.STATE_CONNECTING || newCallState == Call.STATE_DIALING) {
-                            TwoCalls(secondCall, conference)
-                        } else {
-                            TwoCalls(conference, secondCall)
-                        }
-                    }
-                }
+            val (prima, seconda) = Linee.scegli(calls, { it.parent != null }, ::stato)
+            return when {
+                prima == null -> NoCall
+                seconda == null -> SingleCall(prima)
+                else -> TwoCalls(prima, seconda)
             }
         }
+
+        private fun stato(call: Call) = when (call.getStateCompat()) {
+            Call.STATE_RINGING, Call.STATE_SIMULATED_RINGING -> Linee.Stato.SQUILLA
+            Call.STATE_ACTIVE -> Linee.Stato.ATTIVA
+            Call.STATE_HOLDING -> Linee.Stato.IN_ATTESA
+            Call.STATE_DISCONNECTING -> Linee.Stato.IN_CHIUSURA
+            Call.STATE_DISCONNECTED -> Linee.Stato.FINITA
+            else -> Linee.Stato.IN_PARTENZA
+        }
+
+        /** C'è una seconda chiamata che resta aperta se si chiude quella in primo piano. */
+        fun altraViva() = (getPhoneState() as? TwoCalls)?.let { stato(it.onHold) !in setOf(Linee.Stato.IN_CHIUSURA, Linee.Stato.FINITA) } == true
 
         private fun getCallAudioState() = inCallService?.callAudioState
 
@@ -180,18 +158,17 @@ class CallManager {
 
         fun swap() {
             if (calls.size > 1) {
-                calls.find { it.getStateCompat() == Call.STATE_HOLDING }?.unhold()
+                calls.find { it.parent == null && it.getStateCompat() == Call.STATE_HOLDING }?.unhold()
             }
         }
 
         fun merge() {
-            val conferenceableCalls = call!!.conferenceableCalls
+            val call = call ?: return
+            val conferenceableCalls = call.conferenceableCalls
             if (conferenceableCalls.isNotEmpty()) {
-                call!!.conference(conferenceableCalls.first())
-            } else {
-                if (call!!.hasCapability(Call.Details.CAPABILITY_MERGE_CONFERENCE)) {
-                    call!!.mergeConference()
-                }
+                call.conference(conferenceableCalls.first())
+            } else if (call.hasCapability(Call.Details.CAPABILITY_MERGE_CONFERENCE)) {
+                call.mergeConference()
             }
         }
 

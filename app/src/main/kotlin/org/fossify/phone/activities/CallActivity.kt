@@ -568,10 +568,7 @@ class CallActivity : SimpleActivity() {
     }
 
     private fun toggleHold() {
-        val isOnHold = CallManager.toggleHold()
-        toggleButtonColor(binding.callToggleHold, isOnHold)
-        binding.callToggleHold.contentDescription = getString(if (isOnHold) R.string.resume_call else R.string.hold_call)
-        binding.holdStatusLabel.beInvisibleIf(!isOnHold)
+        mostraAttesa(CallManager.toggleHold())
     }
 
     private fun updateOtherPersonsInfo(avatarUri: String?) {
@@ -684,9 +681,31 @@ class CallActivity : SimpleActivity() {
         }
     }
 
+    private var chiamataFinita: Call? = null
+
+    /** Una chiamata arrivata subito dopo la fine di un'altra riusa questa schermata: va riaperta, non chiusa. */
+    private fun riapriSeNuova() {
+        val call = CallManager.getPrimaryCall() ?: return
+        if (!isCallEnded || call == chiamataFinita || call.getStateCompat() == Call.STATE_DISCONNECTED) return
+        isCallEnded = false
+        callDuration = 0
+        audioManager.mode = AudioManager.MODE_IN_CALL
+        binding.apply {
+            arrayOf(callToggleMicrophone, callToggleSpeaker, callDialpad, callManage, callEnd).forEach { setActionButtonEnabled(it, true) }
+        }
+    }
+
+    private fun mostraAttesa(isOnHold: Boolean) {
+        toggleButtonColor(binding.callToggleHold, isOnHold)
+        binding.callToggleHold.contentDescription = getString(if (isOnHold) R.string.resume_call else R.string.hold_call)
+        binding.holdStatusLabel.beInvisibleIf(!isOnHold)
+    }
+
     private fun updateState() {
         val phoneState = CallManager.getPhoneState()
+        riapriSeNuova()
         if (phoneState is SingleCall) {
+            mostraAttesa(phoneState.call.getStateCompat() == Call.STATE_HOLDING)
             updateCallState(phoneState.call)
             updateCallOnHoldState(null)
             val state = phoneState.call.getStateCompat()
@@ -695,6 +714,7 @@ class CallActivity : SimpleActivity() {
             setActionButtonEnabled(binding.callToggleHold, isSingleCallActionsEnabled)
             setActionButtonEnabled(binding.callAdd, isSingleCallActionsEnabled)
         } else if (phoneState is TwoCalls) {
+            mostraAttesa(phoneState.active.getStateCompat() == Call.STATE_HOLDING)
             updateCallState(phoneState.active)
             updateCallOnHoldState(phoneState.onHold)
         }
@@ -705,6 +725,7 @@ class CallActivity : SimpleActivity() {
     private fun updateCallOnHoldState(call: Call?) {
         val hasCallOnHold = call != null
         if (hasCallOnHold) {
+            binding.onHoldLabel.setText(if (call.getStateCompat() == Call.STATE_HOLDING) R.string.call_on_hold else R.string.ongoing_call)
             if (call != inAttesaMostrata) binding.onHoldCallerName.text = numeroDi(call)?.let { soloNumero(this, it).number }.orEmpty()
             inAttesaMostrata = call
             getCallContact(applicationContext, call) { contact ->
@@ -757,6 +778,12 @@ class CallActivity : SimpleActivity() {
     }
 
     private fun callRinging() {
+        // può squillare mentre si parla con un'altra persona: i comandi dell'altra chiamata non devono restare sotto
+        callDurationHandler.removeCallbacks(updateCallDurationTask)
+        if (binding.dialpadWrapper.isVisible()) hideDialpad()
+        binding.ongoingCallHolder.beGone()
+        binding.callEnd.beGone()
+        binding.holdStatusLabel.beInvisible()
         binding.incomingCallHolder.beVisible()
         val chiamata = CallManager.getPrimaryCall() ?: return
         val numero = chiamata.details?.handle?.schemeSpecificPart
@@ -788,6 +815,12 @@ class CallActivity : SimpleActivity() {
     }
 
     private fun endCall() {
+        if (CallManager.altraViva()) {
+            // si chiude solo questa: la schermata passa all'altra
+            CallManager.reject()
+            return
+        }
+        chiamataFinita = CallManager.getPrimaryCall()
         CallManager.reject()
         disableProximitySensor()
         audioRouteChooserDialog?.dismissAllowingStateLoss()
@@ -809,7 +842,7 @@ class CallActivity : SimpleActivity() {
                 @SuppressLint("SetTextI18n")
                 binding.callStatusLabel.text = "${callDuration.getFormattedDuration()} (${getString(R.string.call_ended)})"
                 Handler(mainLooper).postDelayed(3000) {
-                    safeFinishAndRemoveTask()
+                    if (isCallEnded) safeFinishAndRemoveTask()
                 }
             } else {
                 disableAllActionButtons()
