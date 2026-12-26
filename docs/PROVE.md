@@ -1,6 +1,6 @@
 # Prove
 
-24 e 25 dicembre 2026, versioni 0.1.0, 0.1.1 e 0.1.2 firmate. Solo contatti e numeri finti. Mai composto un numero di emergenza vero.
+24, 25 e 26 dicembre 2026, versioni 0.1.0, 0.1.1, 0.1.2 e 0.1.3 firmate. Solo contatti e numeri finti. Mai composto un numero di emergenza vero.
 
 Emulatore `ortix_telefono_a`: Android 15 AOSP, senza Google Play services. Le tabelle «chiamate simulate» e «sincronizzazione» sono della 0.1.0, senza KVM. Chiamate multiple, conferenza e rubrica grande sono della 0.1.1, con KVM. I tempi non valgono per un telefono vero.
 
@@ -98,6 +98,13 @@ Sull'emulatore, con Syncthing-Fork 2.2.0.2 vero e un secondo Syncthing 2.1.7 di 
 | Cattura dello schermo dove si inserisce la chiave | Nera |
 
 Sul PC, con due Syncthing veri e il codice dell'app: certificato cambiato, la chiave non parte; cartella non seguita, «Non collegata».
+
+## Icona e avviso (0.1.3)
+
+- «Era aggiornato all'ultimo contatto» ora ha accanto l'avviso sui file ignorati, una volta sola. Provato con i test automatici, non rivisto sullo schermo.
+- Icona nuova, a tema da Android 13: vista nell'elenco app, a tema in chiaro e in scuro, e nella schermata d'avvio.
+- Aggiornamento dalla 0.1.2 sull'emulatore: stesso certificato, nessun file di dati cambiato, numero bloccato ancora presente. Nessun arresto anomalo.
+- Test automatici: 54, 0 falliti. Nessun servizio Google.
 
 ## Difetti trovati e corretti
 

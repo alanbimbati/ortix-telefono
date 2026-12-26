@@ -46,6 +46,6 @@ Per ridurre il rischio, `res/xml/rete.xml` vieta il traffico in chiaro tranne ch
 
 ## Limiti
 
-- **File ignorati dall'altro dispositivo.** Se l'altro ignora un file, Syncthing risponde comunque che ce l'ha. Provato con la 2.1.7: `db/completion` dà 100%, `db/remoteneed` è vuoto e anche `db/file` lo elenca in `availability`. L'app non può accorgersene e lo scrive accanto a «Aggiornata su».
+- **File ignorati dall'altro dispositivo.** Se l'altro ignora un file, Syncthing risponde comunque che ce l'ha. Provato con la 2.1.7: `db/completion` dà 100%, `db/remoteneed` è vuoto e anche `db/file` lo elenca in `availability`. L'app non può accorgersene e lo scrive accanto a «Aggiornata su» e, dalla 0.1.3, anche sotto «era aggiornato all'ultimo contatto».
 - Android non lascia vedere le cartelle superiori senza un consenso. Con la chiave non serve: Syncthing dice quali percorsi segue.
 - Una copia sincronizzata non è un backup.

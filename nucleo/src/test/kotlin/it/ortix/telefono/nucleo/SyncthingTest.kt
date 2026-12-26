@@ -77,7 +77,7 @@ class SyncthingTest {
         prepara(); val v = esito(); assertEquals(v.righe.toString(), "Aggiornata su NAS di casa", v.titolo); assertEquals(AGGIORNATA, v.stato); assertTrue(v.righe.any { "ignora" in it })
         assertEquals("anche senza segnale, dal percorso", AGGIORNATA, esito(s = null).stato)
         assertEquals("il percorso scritto come sdcard", AGGIORNATA, esito(s = null, percorso = "/sdcard/Sync/Ortix").stato)
-        prepara(acceso = false); esito().let { assertEquals(COLLEGATA, it.stato); assertTrue(it.righe.any { r -> "ultimo contatto" in r && "ieri" in r }) }
+        prepara(acceso = false); esito().let { assertEquals(COLLEGATA, it.stato); assertTrue(it.righe.any { r -> "ultimo contatto" in r && "ieri" in r }); assertEquals("avviso sui file ignorati, una volta sola", 1, it.righe.count { r -> "ignora dei file" in r }) }
         prepara(soli = true); assertEquals(COLLEGATA, esito().stato)
         prepara(sequenza = 0); assertEquals(COLLEGATA, esito().stato)
         prepara(pausa = true); assertEquals(COLLEGATA, esito().stato)
@@ -85,7 +85,7 @@ class SyncthingTest {
 
     @Test fun `sincronizzazione incompleta`() {
         prepara(manca = 3); esito().let { assertEquals("In sincronizzazione", it.titolo); assertTrue(it.righe.any { r -> "mancano 3" in r }) }
-        prepara(manca = 1, acceso = false); assertEquals(IN_CORSO, esito().stato)
+        prepara(manca = 1, acceso = false); esito().let { assertEquals(IN_CORSO, it.stato); assertFalse("avviso a vuoto", it.righe.any { r -> "ignora dei file" in r }) }
         prepara(qui = 2); esito().let { assertEquals(IN_CORSO, it.stato); assertTrue(it.righe.any { r -> "2 elementi da ricevere" in r }) }
         prepara(dimensione = 9); esito().let { assertEquals(IN_CORSO, it.stato); assertTrue(it.righe.any { r -> "non è ancora passata" in r }) }
         // manca qualcosa, ma fuori dalla nostra cartella

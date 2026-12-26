@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ortix: sfondo con alone, uguale per tutte le app -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,0 H108 V108 H0 Z" android:fillColor="#18181B" />
+    <path android:pathData="M32.88,36.4 a21.12,21.12 0 1,0 42.24,0 a21.12,21.12 0 1,0 -42.24,0 Z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="54" android:centerY="36.4" android:gradientRadius="21.12" android:startColor="#477CFC5A" android:endColor="#007CFC5A" /></aapt:attr></path>
+</vector>

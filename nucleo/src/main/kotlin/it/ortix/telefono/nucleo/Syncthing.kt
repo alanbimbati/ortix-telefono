@@ -219,6 +219,8 @@ object Valuta {
 
     /** Verificato con la 2.1.7: chi ignora un file risulta averlo, in completion, remoteneed e availability. */
     private const val AVVERTENZA = "Lo conferma Syncthing adesso. Se l'altro dispositivo ignora dei file, da qui non si vede."
+    /** Accanto a uno stato vecchio: lo stesso limite vale per l'ultimo contatto. */
+    private const val AVVERTENZA_PASSATA = "Lo diceva Syncthing. Se quel dispositivo ignora dei file, da qui non si vede."
 
     private fun pulito(p: String) = p.trimEnd('/').replace(Regex("^/sdcard(?=/|$)"), "/storage/emulated/0")
 
@@ -261,7 +263,7 @@ object Valuta {
         // 3. quello che manca agli altri
         val connessi = c.oggetto("system/connections")["connections"] as? JsonObject
         val visti = c.oggetto("stats/device")
-        val aggiornati = ArrayList<String>(); var manca = false
+        val aggiornati = ArrayList<String>(); var manca = false; var passato = false
         for (d in altri) {
             val nome = dispositivi[d].testo("name").ifEmpty { d.take(7) }
             val acceso = (connessi?.get(d) as? JsonObject).vero("connected")
@@ -274,11 +276,12 @@ object Valuta {
             if (mancano > 0 && sotto.isNotEmpty()) mancano = c.oggetto("db/remoteneed", "folder" to id, "device" to d).oggetti("files").count { mia(it.testo("name")) }.toLong()
             when {
                 mancano > 0 -> { manca = true; note += "$nome: ${if (mancano == 1L) "manca un elemento" else "mancano $mancano elementi"}$ultimo." }
-                !acceso -> note += "$nome: era aggiornato all'ultimo contatto$ultimo."
+                !acceso -> { passato = true; note += "$nome: era aggiornato all'ultimo contatto$ultimo." }
                 remoto == "paused" -> note += "$nome: ha messo in pausa la cartella."
                 else -> aggiornati += nome
             }
         }
+        if (passato && aggiornati.isEmpty()) note += AVVERTENZA_PASSATA
         return when {
             arrivo > 0 || nuovi > 0 -> inCorso(note)
             aggiornati.isNotEmpty() -> Verdetto(StatoSyncthing.AGGIORNATA, listOf(AVVERTENZA) + note + indizi, aggiornati)
