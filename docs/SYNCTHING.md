@@ -4,6 +4,8 @@
 
 L'app capisce da sola se la cartella dei dati è collegata a Syncthing, senza chiedere nulla. Chi vuole una conferma vera può dare la chiave API. Se manca qualcosa, l'app spiega come fare. Tutto è facoltativo: senza Syncthing o senza chiave l'app funziona come prima.
 
+Dalla 0.1.4, se c'è l'app Ortix che ha assegnato la stessa cartella, lo stato arriva da lì senza chiave; la chiave resta sotto «Avanzate» ([ORTIX-103.md](ORTIX-103.md)).
+
 ## Stati, uguali in tutte le app Ortix
 
 | Stato | Quando |

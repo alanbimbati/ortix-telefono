@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import it.ortix.centro.CentroOrtix
 import it.ortix.telefono.nucleo.Esito
 import it.ortix.telefono.nucleo.SceltaMassa
 import it.ortix.telefono.nucleo.StatoSyncthing
@@ -33,6 +34,8 @@ class SincroniaActivity : BaseComposeActivity() {
     private var dati by mutableStateOf<Dati?>(null)
     private var occupato by mutableStateOf(false)
     private var verdetto by mutableStateOf<Verdetto?>(null)
+    private val centro by lazy { CentroOrtix(this) }
+    private var ortix by mutableStateOf<CentroOrtix.Stato?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,7 +43,11 @@ class SincroniaActivity : BaseComposeActivity() {
         setContent { Contenuto() }
     }
 
-    override fun onResume() { super.onResume(); fai { Sincronia.esegui(this) } }
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch { ortix = withContext(Dispatchers.IO) { centro.stato().takeIf { it.disponibile } } }
+        fai { Sincronia.esegui(this) }
+    }
 
     private fun fai(azione: () -> Unit) {
         lifecycleScope.launch {
@@ -69,6 +76,10 @@ class SincroniaActivity : BaseComposeActivity() {
                 Sincronia.esegui(this)
             }
         }
+        val scegliOrtix = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            val u = r.data?.data
+            if (u != null) fai { Sincronia.scegliCartella(this, u); Sincronia.esegui(this) }
+        }
         var scollega by remember { mutableStateOf(false) }
         var registro by remember { mutableStateOf(false) }
         val d = dati
@@ -78,6 +89,12 @@ class SincroniaActivity : BaseComposeActivity() {
             if (d == null) return@Schermata
             if (d.cartella == null) {
                 testo("Scegli una cartella già condivisa con Syncthing. I contatti dell'account Ortix diventano file vCard, uno per contatto; le regole antispam un file JSON. Se nella cartella ci sono già dei contatti, vengono uniti.")
+                ortix?.let { o ->
+                    if (o.assegnata) {
+                        testo("Ortix ha assegnato al Telefono la cartella ${o.percorso}: usandola lo stato di sincronizzazione arriva da Ortix, senza chiavi.")
+                        item { Button({ scegliOrtix.launch(centro.scelta(o)) }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Text("Usa la cartella di Ortix") } }
+                    } else item { OutlinedButton({ if (!centro.richiediCartella(this@SincroniaActivity)) toast("Apri Ortix e riprova") }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Text("Chiedi la cartella a Ortix") } }
+                }
                 item { Button({ scegli.launch(null) }, Modifier.padding(16.dp)) { Text("Scegli la cartella") } }
                 return@Schermata
             }

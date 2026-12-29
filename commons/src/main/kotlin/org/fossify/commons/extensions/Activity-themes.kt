@@ -211,7 +211,9 @@ fun Activity.getThemeId(color: Int = baseConfig.primaryColor, showTransparentTop
             -12434878 -> R.style.AppTheme_Grey_800_core
             -16777216 -> R.style.AppTheme_Grey_900_core
 
-            else -> R.style.AppTheme_Green_900_core
+            -15700705 -> R.style.AppTheme_Green_900_core
+
+            else -> R.style.AppTheme_Ortix_core
         }
     }
 }

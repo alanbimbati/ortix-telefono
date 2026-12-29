@@ -21,7 +21,6 @@ import org.fossify.commons.helpers.MyContentProvider
 import org.fossify.commons.helpers.MyContentProvider.GLOBAL_THEME_SYSTEM
 import org.fossify.commons.helpers.appIconColorStrings
 import org.fossify.commons.helpers.ensureBackgroundThread
-import org.fossify.commons.helpers.isSPlus
 import org.fossify.commons.models.GlobalConfig
 import org.fossify.commons.models.isGlobalThemingEnabled
 import org.fossify.commons.views.MyAppCompatCheckbox
@@ -37,7 +36,8 @@ import org.fossify.commons.views.MyTextInputLayout
 import org.fossify.commons.views.MyTextView
 import java.io.File
 
-fun Context.isDynamicTheme() = isSPlus() && baseConfig.isSystemThemeEnabled
+/** Tema «di sistema»: colori Ortix, chiari o scuri come il telefono. I colori dello sfondo (Material You) non si usano. */
+fun Context.isDynamicTheme() = baseConfig.isSystemThemeEnabled
 
 fun Context.isBlackAndWhiteTheme(): Boolean {
     return baseConfig.textColor == Color.WHITE
@@ -52,8 +52,6 @@ fun Context.isWhiteTheme(): Boolean {
 }
 
 fun Context.isSystemInDarkMode() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_YES != 0
-
-fun Context.isAutoTheme() = !isSPlus() && baseConfig.isSystemThemeEnabled
 
 fun Context.getProperTextColor() = when {
     isDynamicTheme() -> resources.getColor(R.color.you_neutral_text_color, theme)

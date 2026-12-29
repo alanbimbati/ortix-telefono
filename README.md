@@ -10,6 +10,8 @@ Licenza: [GPL-3.0](LICENSE).
 - [Blocco spam](docs/ANTISPAM.md)
 - [Sincronizzazione](docs/SINCRONIA.md)
 - [Riconoscere Syncthing](docs/SYNCTHING.md)
+- [Impostazioni, colori e Ortix (0.1.4)](docs/ORTIX-103.md)
+- [Manutenzione](docs/MANUTENZIONE.md)
 - [Prove](docs/PROVE.md)
 
 ## Compilare

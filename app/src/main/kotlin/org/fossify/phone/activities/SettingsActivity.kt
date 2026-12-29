@@ -9,11 +9,14 @@ import android.view.Menu
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import it.ortix.telefono.ui.OrganizzaActivity
+import it.ortix.telefono.ui.SincroniaActivity
 import it.ortix.telefono.ui.SpamActivity
 import org.fossify.commons.dialogs.ChangeDateTimeFormatDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.baseConfig
 import org.fossify.commons.extensions.beGone
+import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getFontSizeText
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -51,6 +54,7 @@ import kotlin.system.exitProcess
 class SettingsActivity : SimpleActivity() {
     companion object {
         private const val CALL_HISTORY_FILE_TYPE = "application/json"
+        private const val AVANZATE = "avanzate_aperte"
         private val IMPORT_CALL_HISTORY_FILE_TYPES = buildList {
             add("application/json")
             if (!isQPlus()) {
@@ -61,6 +65,7 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private val binding by viewBinding(ActivitySettingsBinding::inflate)
+    private var avanzateAperte = false
     private val getContent =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
@@ -80,6 +85,7 @@ class SettingsActivity : SimpleActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        avanzateAperte = savedInstanceState?.getBoolean(AVANZATE) == true
         setContentView(binding.root)
         setupOptionsMenu()
         refreshMenuItems()
@@ -94,6 +100,7 @@ class SettingsActivity : SimpleActivity() {
         super.onResume()
         setupTopAppBar(binding.settingsAppbar, NavigationIcon.Arrow)
 
+        setupPrincipali()
         setupCustomizeColors()
         binding.settingsUseEnglishHolder.beGone()
         binding.settingsLanguageHolder.beGone()
@@ -122,7 +129,6 @@ class SettingsActivity : SimpleActivity() {
 
         binding.apply {
             arrayOf(
-                settingsColorCustomizationSectionLabel,
                 settingsGeneralSettingsLabel,
                 settingsStartupLabel,
                 settingsCallsLabel,
@@ -132,6 +138,28 @@ class SettingsActivity : SimpleActivity() {
                 it.setTextColor(getProperPrimaryColor())
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(AVANZATE, avanzateAperte)
+    }
+
+    private fun setupPrincipali() {
+        binding.apply {
+            settingsSincroniaHolder.setOnClickListener { startActivity(Intent(this@SettingsActivity, SincroniaActivity::class.java)) }
+            settingsOrganizzaHolder.setOnClickListener { startActivity(Intent(this@SettingsActivity, OrganizzaActivity::class.java)) }
+            mostraAvanzate()
+            settingsAvanzateHolder.setOnClickListener {
+                avanzateAperte = !avanzateAperte
+                mostraAvanzate()
+            }
+        }
+    }
+
+    private fun mostraAvanzate() {
+        binding.settingsAvanzateLabel.text = if (avanzateAperte) "Avanzate ▴" else "Avanzate ▾"
+        if (avanzateAperte) binding.settingsAvanzate.beVisible() else binding.settingsAvanzate.beGone()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

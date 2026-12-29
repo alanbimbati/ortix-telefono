@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.Typeface
+import androidx.compose.ui.res.colorResource
+import org.fossify.commons.R
 import org.fossify.commons.compose.extensions.config
 import org.fossify.commons.compose.theme.model.Theme
 import org.fossify.commons.compose.theme.model.Theme.Companion.systemDefaultMaterialYou
@@ -17,7 +19,6 @@ import org.fossify.commons.extensions.getContrastColor
 import org.fossify.commons.helpers.FONT_TYPE_CUSTOM
 import org.fossify.commons.helpers.FONT_TYPE_MONOSPACE
 import org.fossify.commons.helpers.FontHelper
-import org.fossify.commons.helpers.isSPlus
 
 @Composable
 internal fun Theme(
@@ -32,13 +33,7 @@ internal fun Theme(
 
     val colorScheme = if (!view.isInEditMode) {
         when {
-            theme is Theme.SystemDefaultMaterialYou && isSPlus() -> {
-                if (isSystemInDarkTheme) {
-                    dynamicDarkColorScheme(context)
-                } else {
-                    dynamicLightColorScheme(context)
-                }
-            }
+            theme is Theme.SystemDefaultMaterialYou -> schemaOrtix(isSystemInDarkTheme)
 
             theme is Theme.Custom && theme.backgroundColor.isLitWell() -> lightColorScheme(
                 primary = theme.primaryColor,
@@ -112,6 +107,35 @@ internal fun Theme(
         },
     )
 }
+
+/** I colori comuni Ortix; i valori chiari e scuri arrivano dalle risorse. */
+@Composable
+private fun schemaOrtix(scuro: Boolean) = (if (scuro) darkColorScheme() else lightColorScheme()).copy(
+    primary = colorResource(R.color.you_primary_color),
+    onPrimary = colorResource(R.color.you_on_primary_color),
+    primaryContainer = colorResource(R.color.you_primary_container_color),
+    onPrimaryContainer = colorResource(R.color.you_on_primary_container_color),
+    secondary = colorResource(R.color.you_secondary_color),
+    onSecondary = colorResource(R.color.you_on_secondary_color),
+    secondaryContainer = colorResource(R.color.you_secondary_container_color),
+    onSecondaryContainer = colorResource(R.color.you_on_secondary_container_color),
+    tertiary = colorResource(R.color.you_primary_color),
+    onTertiary = colorResource(R.color.you_on_primary_color),
+    background = colorResource(R.color.you_background_color),
+    onBackground = colorResource(R.color.you_neutral_text_color),
+    surface = colorResource(R.color.you_background_color),
+    onSurface = colorResource(R.color.you_neutral_text_color),
+    surfaceVariant = colorResource(R.color.you_surface_color),
+    onSurfaceVariant = colorResource(R.color.you_on_surface_variant_color),
+    surfaceContainerLowest = colorResource(R.color.you_background_color),
+    surfaceContainerLow = colorResource(R.color.you_dialog_background_color),
+    surfaceContainer = colorResource(R.color.you_dialog_background_color),
+    surfaceContainerHigh = colorResource(R.color.you_dialog_background_color),
+    surfaceContainerHighest = colorResource(R.color.you_surface_color),
+    outline = colorResource(R.color.you_outline_color),
+    error = colorResource(R.color.you_error_color),
+    onError = colorResource(R.color.you_on_error_color),
+)
 
 @Composable
 private fun getCustomTypography(context: Context): Typography {

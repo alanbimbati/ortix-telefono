@@ -218,11 +218,11 @@ object Valuta {
     }
 
     /** Verificato con la 2.1.7: chi ignora un file risulta averlo, in completion, remoteneed e availability. */
-    private const val AVVERTENZA = "Lo conferma Syncthing adesso. Se l'altro dispositivo ignora dei file, da qui non si vede."
+    internal const val AVVERTENZA = "Lo conferma Syncthing adesso. Se l'altro dispositivo ignora dei file, da qui non si vede."
     /** Accanto a uno stato vecchio: lo stesso limite vale per l'ultimo contatto. */
     private const val AVVERTENZA_PASSATA = "Lo diceva Syncthing. Se quel dispositivo ignora dei file, da qui non si vede."
 
-    private fun pulito(p: String) = p.trimEnd('/').replace(Regex("^/sdcard(?=/|$)"), "/storage/emulated/0")
+    internal fun pulito(p: String) = p.trimEnd('/').replace(Regex("^/sdcard(?=/|$)"), "/storage/emulated/0")
 
     private fun conferma(c: ClienteSyncthing, segnale: Segnale?, percorso: String?, locali: Map<String, FileVisto>, indizi: List<String>, ora: (Long) -> String): Verdetto {
         val io = c.oggetto("system/status").testo("myID")
@@ -310,5 +310,39 @@ object FileOrtix {
         if (nome == Sincronizzatore.SEGNO) return true
         val p = nome.split('/')
         return p.size == 2 && p[0] in CARTELLE && !Sincronizzatore.ignorato(p[1])
+    }
+}
+
+// --- tramite l'app Ortix ---
+
+/** Quello che l'app Ortix dice della cartella che ha assegnato al Telefono. [codice] è uno di quelli del suo client. */
+data class DaOrtix(val codice: String, val spiegazione: String, val percorso: String?, val aggiornati: List<String> = emptyList())
+
+object ViaOrtix {
+    /** Vero se la cartella dei dati è quella assegnata da Ortix, o sta al suo interno. */
+    fun stessaCartella(ortix: String?, dati: String?): Boolean {
+        if (ortix.isNullOrBlank() || dati == null) return false
+        val o = Valuta.pulito(ortix); val d = Valuta.pulito(dati)
+        return d == o || d.startsWith("$o/")
+    }
+
+    /**
+     * Null quando Ortix non sa dire niente di questa cartella: allora valgono la chiave o il segnale, come prima.
+     * Vale anche se Ortix non la vede collegata ma c'è una chiave: può essere un altro Syncthing a seguirla.
+     */
+    fun verdetto(o: DaOrtix?, dati: String?, conChiave: Boolean): Verdetto? {
+        if (o == null || !stessaCartella(o.percorso, dati)) return null
+        // Ortix a volte spiega con le stesse parole del titolo: non si ripete
+        val titoli = StatoSyncthing.entries.map { it.testo }
+        val righe = listOf(o.spiegazione).filter { it.isNotBlank() && it.trimEnd('.') !in titoli }
+        return when (o.codice) {
+            "non_disponibile", "non_assegnata" -> null
+            "non_collegata" -> if (conChiave) null else Verdetto(StatoSyncthing.NON_COLLEGATA, righe)
+            "aggiornata" -> Verdetto(StatoSyncthing.AGGIORNATA, righe + Valuta.AVVERTENZA, o.aggiornati.ifEmpty { listOf("un altro dispositivo") })
+            "in_corso" -> Verdetto(StatoSyncthing.IN_CORSO, righe)
+            "spento" -> Verdetto(StatoSyncthing.SPENTO, righe)
+            // condivisa, in attesa, in errore o codice nuovo: mai verde
+            else -> Verdetto(StatoSyncthing.COLLEGATA, righe)
+        }
     }
 }

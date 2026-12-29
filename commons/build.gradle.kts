@@ -73,6 +73,7 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     implementation(libs.kotlinx.serialization.json)
     api(libs.kotlin.immutable.collections)
     implementation(libs.androidx.constraintlayout)

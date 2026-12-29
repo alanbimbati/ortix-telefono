@@ -38,15 +38,29 @@
         <item name="colorPrimary">@color/you_primary_color</item>
         <item name="colorPrimaryDark">@color/you_primary_dark_color</item>
         <item name="colorAccent">@color/you_primary_color</item>
-        <item name="colorPrimaryContainer">@color/you_primary_color</item>
-        <item name="colorOnPrimaryContainer">@color/you_neutral_text_color</item>
-        <item name="colorSecondaryContainer">@color/you_primary_color</item>
-        <item name="colorOnSecondaryContainer">@color/you_neutral_text_color</item>
-        <item name="colorTertiaryContainer">@color/you_primary_color</item>
-        <item name="colorOnTertiaryContainer">@color/you_neutral_text_color</item>
+        <item name="colorPrimaryContainer">@color/you_primary_container_color</item>
+        <item name="colorOnPrimaryContainer">@color/you_on_primary_container_color</item>
+        <item name="colorSecondaryContainer">@color/you_secondary_container_color</item>
+        <item name="colorOnSecondaryContainer">@color/you_on_secondary_container_color</item>
+        <item name="colorTertiaryContainer">@color/you_secondary_container_color</item>
+        <item name="colorOnTertiaryContainer">@color/you_on_secondary_container_color</item>
         <item name="colorSurfaceVariant">@color/you_surface_color</item>
         <item name="colorSurface">@color/you_dialog_background_color</item>
-        <item name="colorOnSurfaceVariant">@color/you_neutral_text_color</item>
+        <item name="colorOnSurfaceVariant">@color/you_on_surface_variant_color</item>
+        <item name="colorOnPrimary">@color/you_on_primary_color</item>
+        <item name="colorSecondary">@color/you_secondary_color</item>
+        <item name="colorOnSecondary">@color/you_on_secondary_color</item>
+        <item name="android:colorBackground">@color/you_background_color</item>
+        <item name="colorOnBackground">@color/you_neutral_text_color</item>
+        <item name="colorOnSurface">@color/you_neutral_text_color</item>
+        <item name="colorOutline">@color/you_outline_color</item>
+        <item name="colorError">@color/you_error_color</item>
+        <item name="colorOnError">@color/you_on_error_color</item>
+        <item name="colorSurfaceContainerLowest">@color/you_background_color</item>
+        <item name="colorSurfaceContainerLow">@color/you_dialog_background_color</item>
+        <item name="colorSurfaceContainer">@color/you_dialog_background_color</item>
+        <item name="colorSurfaceContainerHigh">@color/you_dialog_background_color</item>
+        <item name="colorSurfaceContainerHighest">@color/you_surface_color</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="actionOverflowMenuStyle">@style/TopPopupMenuYou</item>
         <item name="actionBarPopupTheme">@style/TopPopupMenuTextYou</item>
@@ -66,15 +80,29 @@
         <item name="colorPrimary">@color/you_primary_color</item>
         <item name="colorPrimaryDark">@color/you_primary_dark_color</item>
         <item name="colorAccent">@color/you_primary_color</item>
-        <item name="colorPrimaryContainer">@color/you_primary_color</item>
-        <item name="colorOnPrimaryContainer">@color/you_neutral_text_color</item>
-        <item name="colorSecondaryContainer">@color/you_primary_color</item>
-        <item name="colorOnSecondaryContainer">@color/you_neutral_text_color</item>
-        <item name="colorTertiaryContainer">@color/you_primary_color</item>
-        <item name="colorOnTertiaryContainer">@color/you_neutral_text_color</item>
+        <item name="colorPrimaryContainer">@color/you_primary_container_color</item>
+        <item name="colorOnPrimaryContainer">@color/you_on_primary_container_color</item>
+        <item name="colorSecondaryContainer">@color/you_secondary_container_color</item>
+        <item name="colorOnSecondaryContainer">@color/you_on_secondary_container_color</item>
+        <item name="colorTertiaryContainer">@color/you_secondary_container_color</item>
+        <item name="colorOnTertiaryContainer">@color/you_on_secondary_container_color</item>
         <item name="colorSurfaceVariant">@color/you_surface_color</item>
         <item name="colorSurface">@color/you_dialog_background_color</item>
-        <item name="colorOnSurfaceVariant">@color/you_neutral_text_color</item>
+        <item name="colorOnSurfaceVariant">@color/you_on_surface_variant_color</item>
+        <item name="colorOnPrimary">@color/you_on_primary_color</item>
+        <item name="colorSecondary">@color/you_secondary_color</item>
+        <item name="colorOnSecondary">@color/you_on_secondary_color</item>
+        <item name="android:colorBackground">@color/you_background_color</item>
+        <item name="colorOnBackground">@color/you_neutral_text_color</item>
+        <item name="colorOnSurface">@color/you_neutral_text_color</item>
+        <item name="colorOutline">@color/you_outline_color</item>
+        <item name="colorError">@color/you_error_color</item>
+        <item name="colorOnError">@color/you_on_error_color</item>
+        <item name="colorSurfaceContainerLowest">@color/you_background_color</item>
+        <item name="colorSurfaceContainerLow">@color/you_dialog_background_color</item>
+        <item name="colorSurfaceContainer">@color/you_dialog_background_color</item>
+        <item name="colorSurfaceContainerHigh">@color/you_dialog_background_color</item>
+        <item name="colorSurfaceContainerHighest">@color/you_surface_color</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="actionOverflowMenuStyle">@style/TopPopupMenuYou</item>
         <item name="actionBarPopupTheme">@style/TopPopupMenuTextYou</item>
@@ -1113,6 +1141,12 @@
         <item name="colorPrimary">@color/md_green_800</item>
         <item name="colorPrimaryDark">@color/md_green_800_dark</item>
         <item name="colorAccent">@color/md_green_800</item>
+    </style>
+
+    <style name="AppTheme.Ortix_core" parent="AppTheme.Base.Core">
+        <item name="colorPrimary">@color/color_primary</item>
+        <item name="colorPrimaryDark">@color/color_primary</item>
+        <item name="colorAccent">@color/color_primary</item>
     </style>
 
     <style name="AppTheme.Green_900_core" parent="AppTheme.Base.Core">

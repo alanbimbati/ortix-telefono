@@ -9,8 +9,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import org.fossify.commons.R
 import org.fossify.commons.compose.extensions.config
-import org.fossify.commons.compose.theme.isInDarkThemeAndSurfaceIsNotLitWell
-import org.fossify.commons.helpers.isSPlus
 
 @Stable
 sealed class Theme : CommonTheme {
@@ -66,7 +64,7 @@ sealed class Theme : CommonTheme {
                 appIconColorInt = config.appIconColor,
                 primaryColorInt = config.primaryColor,
                 backgroundColorInt = config.backgroundColor,
-                textColorInt = if (isSPlus()) colorResource(R.color.you_neutral_text_color).toArgb() else (if (isInDarkThemeAndSurfaceIsNotLitWell()) Color.White else Color.Black).toArgb()
+                textColorInt = colorResource(R.color.you_neutral_text_color).toArgb()
             )
         }
     }

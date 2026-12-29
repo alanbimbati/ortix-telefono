@@ -8,6 +8,7 @@ import android.provider.DocumentsContract.Document
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import it.ortix.centro.CentroOrtix
 import it.ortix.telefono.nucleo.*
 import it.ortix.telefono.ui.quando
 import java.security.KeyStore
@@ -83,7 +84,9 @@ object Syncthing {
 
     // --- lo stato ---
 
-    data class Quadro(val verdetto: Verdetto, val segnale: Boolean, val conChiave: Boolean, val percorso: String?, val installata: Boolean)
+    /** [ortix] è null se l'app Ortix non c'è, è vecchia o non riconosce questa app; [viaOrtix] se lo stato viene da lì. */
+    data class Quadro(val verdetto: Verdetto, val segnale: Boolean, val conChiave: Boolean, val percorso: String?, val installata: Boolean,
+        val ortix: CentroOrtix.Stato? = null, val viaOrtix: Boolean = false)
 
     /** Da chiamare fuori dal thread principale. Non lancia mai: qualunque guaio diventa uno stato più prudente. */
     fun quadro(c: Context): Quadro {
@@ -91,7 +94,13 @@ object Syncthing {
         val percorso = percorso(c)
         val segnale = dati?.let { runCatching { CercaSegnale.cerca(livelli(c, it)) }.getOrNull() }
         val chiave = Collegamento.leggi(c)
-        val v = if (dati == null) Verdetto(StatoSyncthing.NON_COLLEGATA, listOf("Prima scegli una cartella.")) else runCatching {
+        val centro = CentroOrtix(c)
+        val ortix = runCatching { centro.stato() }.getOrNull()?.takeIf { it.disponibile }
+        val daOrtix = ortix?.let { o ->
+            val aggiornati = if (o.aggiornata) centro.dispositivi().filter { it.aggiornato }.map { it.nome } else emptyList()
+            ViaOrtix.verdetto(DaOrtix(o.codice, o.spiegazione, o.percorso, aggiornati), percorso, chiave != null)
+        }
+        val v = daOrtix ?: if (dati == null) Verdetto(StatoSyncthing.NON_COLLEGATA, listOf("Prima scegli una cartella.")) else runCatching {
             val file = HashMap<String, FileVisto>(); var arrivo = 0; var conflitti = 0
             val cima = figli(c, dati, DocumentsContract.getTreeDocumentId(dati))
             fun metti(prima: String, voci: List<Voce>) = voci.forEach { f ->
@@ -103,7 +112,7 @@ object Syncthing {
             if (chiave == null) Valuta.soloSegnale(segnale, arrivo, conflitti)
             else Valuta.conChiave(ClienteSyncthing(chiave.indirizzo, chiave.chiave, chiave.impronta), segnale, percorso, file, arrivo, conflitti, ::quando)
         }.getOrElse { Valuta.soloSegnale(segnale) }
-        return Quadro(v, segnale != null, chiave != null, percorso, app(c) != null)
+        return Quadro(v, segnale != null, chiave != null, percorso, app(c) != null, ortix, daOrtix != null)
     }
 }
 

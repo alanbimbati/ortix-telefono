@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colori comuni Ortix (stile-ortix/colori.json) -->
+<resources>
+    <color name="you_status_bar_color">#F8FBF5</color>
+    <color name="you_contextual_status_bar_color">#2E7D23</color>
+    <color name="you_background_color">#F8FBF5</color>
+    <color name="you_bottom_bar_color">#E6ECE1</color>
+    <color name="you_neutral_text_color">#18181B</color>
+    <color name="you_primary_color">#2E7D23</color>
+    <color name="you_primary_dark_color">#2E7D23</color>
+    <color name="you_dialog_background_color">#FFFFFF</color>
+    <color name="you_surface_color">#E6ECE1</color>
+    <color name="you_selected_item_background_color">#DDEBD5</color>
+    <color name="you_ripple_color">#E6ECE1</color>
+    <color name="you_on_primary_color">#FFFFFF</color>
+    <color name="you_primary_container_color">#C9EDB2</color>
+    <color name="you_on_primary_container_color">#0F2E0A</color>
+    <color name="you_secondary_color">#4B6344</color>
+    <color name="you_on_secondary_color">#FFFFFF</color>
+    <color name="you_secondary_container_color">#DDEBD5</color>
+    <color name="you_on_secondary_container_color">#132010</color>
+    <color name="you_on_surface_variant_color">#43493F</color>
+    <color name="you_outline_color">#72796E</color>
+    <color name="you_error_color">#BA1A1A</color>
+    <color name="you_on_error_color">#FFFFFF</color>
+</resources>

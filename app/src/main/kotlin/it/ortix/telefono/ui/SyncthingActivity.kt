@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import it.ortix.centro.CentroOrtix
 import it.ortix.telefono.nucleo.*
 import it.ortix.telefono.sync.Collegamento
 import it.ortix.telefono.sync.Sincronia
@@ -65,7 +67,20 @@ class SyncthingActivity : BaseComposeActivity() {
         setContent { Contenuto() }
     }
 
-    override fun onResume() { super.onResume(); fai {} }
+    private val centro by lazy { CentroOrtix(this) }
+    private var osservatore: Any? = null
+
+    override fun onResume() {
+        super.onResume()
+        osservatore = centro.osserva { fai {} }
+        fai {}
+    }
+
+    override fun onPause() {
+        centro.smetti(osservatore)
+        osservatore = null
+        super.onPause()
+    }
 
     private fun fai(azione: suspend () -> Unit) {
         if (occupato) return
@@ -108,33 +123,56 @@ class SyncthingActivity : BaseComposeActivity() {
             if (u != null) { if (Syncthing.guardaSopra(this, u)) fai {} else toast("Questa cartella non contiene quella dei dati") }
         }
         val scegliFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { esporta = it }
+        val scegliOrtix = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            val u = r.data?.data
+            if (u != null) fai { Sincronia.scegliCartella(this, u); Sincronia.esegui(this) }
+        }
+        var avanzate by rememberSaveable { mutableStateOf(false) }
         val q = quadro
         Schermata("Syncthing", this) {
             item { Box(Modifier.fillMaxWidth().height(4.dp)) { if (occupato) LinearProgressIndicator(Modifier.fillMaxWidth()) } }
             item { StatoCartella(q?.verdetto) { TextButton({ fai {} }, enabled = !occupato) { Text("Ricontrolla") } } }
             // senza chiave il messaggio riguarda la chiave: sta sotto il campo, dove si guarda dopo «Collega»
-            if (q?.conChiave != false) messaggio?.let { m -> avviso(m) }
+            if (q?.conChiave != false || !avanzate) messaggio?.let { m -> avviso(m) }
             if (q == null) return@Schermata
 
-            if (q.installata) item { Pulsante("Apri Syncthing") { Syncthing.app(this@SyncthingActivity)?.let(::apri) } }
-            else {
-                titolo("Syncthing non risulta installato")
-                testo("Syncthing copia le cartelle fra i tuoi dispositivi, senza passare da un servizio in rete. Su Android l'app si chiama Syncthing-Fork. Ortix Telefono funziona anche senza.")
-                item { Pulsante("Apri la pagina di Syncthing-Fork") { apri(Intent(Intent.ACTION_VIEW, Uri.parse(Syncthing.PAGINA))) } }
+            val o = q.ortix
+            if (o != null) {
+                titolo("Con l'app Ortix")
+                if (!o.assegnata) {
+                    testo("Ortix può tenere questa cartella uguale sugli altri dispositivi e dirlo qui, senza chiavi da copiare.")
+                    item { Pulsante("Chiedi la cartella a Ortix") { if (!centro.richiediCartella(this@SyncthingActivity)) toast("Apri Ortix e riprova") } }
+                } else if (!ViaOrtix.stessaCartella(o.percorso, q.percorso)) {
+                    testo("Ortix ha assegnato al Telefono la cartella ${o.percorso}. Usala per la sincronizzazione dei contatti e lo stato arriva da Ortix.")
+                    item { Pulsante("Usa la cartella di Ortix") { scegliOrtix.launch(centro.scelta(o)) } }
+                } else {
+                    testo("Lo stato di questa cartella arriva da Ortix: la chiave non serve.")
+                    item { Pulsante("Condividi la cartella in Ortix") { if (!centro.richiediCondivisione(this@SyncthingActivity)) toast("Questa versione di Ortix non lo sa fare: aprila e condividi da lì") } }
+                }
             }
+            if (!q.viaOrtix) {
+                if (q.installata) item { Pulsante("Apri Syncthing") { Syncthing.app(this@SyncthingActivity)?.let(::apri) } }
+                else {
+                    titolo("Syncthing non risulta installato")
+                    testo("Syncthing copia le cartelle fra i tuoi dispositivi, senza passare da un servizio in rete. Su Android l'app si chiama Syncthing-Fork. Ortix Telefono funziona anche senza.")
+                    item { Pulsante("Apri la pagina di Syncthing-Fork") { apri(Intent(Intent.ACTION_VIEW, Uri.parse(Syncthing.PAGINA))) } }
+                }
 
-            if (q.verdetto.stato == StatoSyncthing.NON_COLLEGATA && q.verdetto.problema == null) {
-                titolo("Come collegare la cartella")
-                testo("1. Copia il percorso qui sotto.\n2. Apri Syncthing-Fork, scheda Cartelle, e tocca in alto a destra la cartella con il +.\n3. In «Directory» scegli la stessa cartella.\n4. In «Dispositivi» accendi quelli con cui condividerla, poi tocca «Crea».\n5. Accetta la cartella sull'altro dispositivo, poi torna qui e tocca «Ricontrolla».")
-                if (!q.segnale) {
-                    testo("Hai già aggiunto a Syncthing una cartella più grande che contiene questa? Android non mi lascia guardare lì senza il tuo consenso.")
-                    item { Pulsante("Guarda in una cartella superiore") { sopra.launch(Sincronia.cartella(this@SyncthingActivity)) } }
+                if (q.verdetto.stato == StatoSyncthing.NON_COLLEGATA && q.verdetto.problema == null) {
+                    titolo("Come collegare la cartella")
+                    testo("1. Copia il percorso qui sotto.\n2. Apri Syncthing-Fork, scheda Cartelle, e tocca in alto a destra la cartella con il +.\n3. In «Directory» scegli la stessa cartella.\n4. In «Dispositivi» accendi quelli con cui condividerla, poi tocca «Crea».\n5. Accetta la cartella sull'altro dispositivo, poi torna qui e tocca «Ricontrolla».")
+                    if (!q.segnale) {
+                        testo("Hai già aggiunto a Syncthing una cartella più grande che contiene questa? Android non mi lascia guardare lì senza il tuo consenso.")
+                        item { Pulsante("Guarda in una cartella superiore") { sopra.launch(Sincronia.cartella(this@SyncthingActivity)) } }
+                    }
                 }
             }
             q.percorso?.let { p ->
                 item { Riga("Percorso della cartella", p) { TextButton({ appunti().setPrimaryClip(ClipData.newPlainText("Percorso", p)); toast("Percorso copiato") }) { Text("Copia") } } }
             }
 
+            item { TextButton({ avanzate = !avanzate }, Modifier.padding(horizontal = 4.dp)) { Text(if (avanzate) "Avanzate ▴" else "Avanzate ▾") } }
+            if (!avanzate) return@Schermata
             titolo("Conferma con la chiave API (facoltativa)")
             if (q.conChiave) {
                 testo("Chiave salvata, cifrata su questo telefono. L'app legge soltanto: non cambia nulla in Syncthing.")

@@ -106,6 +106,29 @@ Sul PC, con due Syncthing veri e il codice dell'app: certificato cambiato, la ch
 - Aggiornamento dalla 0.1.2 sull'emulatore: stesso certificato, nessun file di dati cambiato, numero bloccato ancora presente. Nessun arresto anomalo.
 - Test automatici: 54, 0 falliti. Nessun servizio Google.
 
+## Impostazioni, colori e Ortix (0.1.4, 29 dicembre 2026)
+
+Criteri in [ORTIX-103.md](ORTIX-103.md). Due emulatori propri Android 15 x86_64: AOSP senza Google per aggiornamento e installazione; con servizi Google (solo per tradurre le librerie ARM) per l'app Ortix 0.6.0. Solo dati finti, nessuna chiamata.
+
+| Prova | Esito |
+|---|---|
+| Test automatici: `nucleo` 58, `commons` 2 | 0 falliti |
+| APK: stesso certificato della 0.1.3, stessi permessi, nessun servizio Google | Sì |
+| Aggiornamento dalla 0.1.3 con 3 contatti, un numero bloccato, due interruttori cambiati, cartella e chiave | Preferenze, regole, chiave e file conservati |
+| Chiave già configurata, con un Syncthing 2.1.7 di prova sul PC | Dopo l'aggiornamento dà lo stesso stato di prima, senza reinserirla |
+| Chi non aveva scelto un tema | Passa ai colori Ortix, chiaro e scuro |
+| Chi aveva scelto «Scuro» | Colori identici a prima |
+| Impostazioni: voci principali e «Avanzate», tutte scorse | Raggiungibili |
+| Installazione pulita senza Ortix | Si avvia, diventa app Telefono, schermata di sincronizzazione senza voci Ortix |
+| Ortix 0.6.0 vera: riconoscimento, richiesta della cartella, conferma, scelta, stato «Non collegata», schermata di condivisione | Sì |
+
+Non provato: stati «Aggiornata», «In sincronizzazione», «Collegata», «Spento» ricevuti da Ortix (il suo motore ARM non parte su emulatore x86: coperti solo dai test automatici); telefono vero; chiamata e schermata di chiamata con i colori nuovi; Android 10-12; `Ortix` con una cartella diversa da quella già scelta.
+
+![impostazioni](schermate/43-impostazioni.png)
+![chiaro](schermate/44-colori-chiaro.png)
+![scuro](schermate/45-colori-scuro.png)
+![Ortix](schermate/46-cartella-ortix.png)
+
 ## Difetti trovati e corretti
 
 - L'app non chiedeva di diventare quella predefinita.

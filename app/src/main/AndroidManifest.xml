@@ -39,6 +39,8 @@
         </intent>
         <package android:name="com.github.catfriend1.syncthingfork" />
         <package android:name="com.nutomic.syncthingandroid" />
+        <!-- app Ortix, per lo stato della cartella senza chiave -->
+        <package android:name="it.ortix.file" />
     </queries>
 
     <application

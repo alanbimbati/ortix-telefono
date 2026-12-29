@@ -59,7 +59,6 @@ import org.fossify.commons.helpers.MyContentProvider.GLOBAL_THEME_DISABLED
 import org.fossify.commons.helpers.MyContentProvider.GLOBAL_THEME_SYSTEM
 import org.fossify.commons.helpers.NavigationIcon
 import org.fossify.commons.helpers.SAVE_DISCARD_PROMPT_INTERVAL
-import org.fossify.commons.helpers.isSPlus
 import org.fossify.commons.models.GlobalConfig
 import org.fossify.commons.models.MyTheme
 import org.fossify.commons.models.RadioItem
@@ -187,11 +186,7 @@ class CustomizationActivity : BaseSimpleActivity() {
         predefinedThemes.apply {
             put(
                 THEME_SYSTEM,
-                if (isSPlus()) {
-                    getSystemThemeColors()
-                } else {
-                    getAutoThemeColors()
-                }
+                getSystemThemeColors()
             )
             put(
                 THEME_LIGHT,
@@ -209,7 +204,7 @@ class CustomizationActivity : BaseSimpleActivity() {
                     labelId = R.string.dark_theme,
                     textColorId = R.color.theme_dark_text_color,
                     backgroundColorId = R.color.theme_dark_background_color,
-                    primaryColorId = R.color.color_primary,
+                    primaryColorId = R.color.theme_dark_primary_color,
                     appIconColorId = R.color.color_primary
                 )
             )
@@ -255,22 +250,8 @@ class CustomizationActivity : BaseSimpleActivity() {
         binding.customizationTheme.text = getThemeText()
         updateAutoThemeFields()
         handleAccentColorLayout()
-        binding.customizationThemeHolder.setOnClickListener {
-            if (baseConfig.wasAppIconCustomizationWarningShown) {
-                themePickerClicked()
-            } else {
-                ConfirmationDialog(
-                    activity = this,
-                    message = "",
-                    messageId = R.string.app_icon_color_warning,
-                    positive = R.string.ok,
-                    negative = 0
-                ) {
-                    baseConfig.wasAppIconCustomizationWarningShown = true
-                    themePickerClicked()
-                }
-            }
-        }
+        // l'icona è una sola: l'avviso di Fossify sul cambio d'icona non serve
+        binding.customizationThemeHolder.setOnClickListener { themePickerClicked() }
     }
 
     private fun themePickerClicked() {
@@ -354,32 +335,11 @@ class CustomizationActivity : BaseSimpleActivity() {
         handleAccentColorLayout()
     }
 
-    private fun getAutoThemeColors(): MyTheme {
-        val isDarkTheme = isSystemInDarkMode()
-        val textColor = if (isDarkTheme) {
-            R.color.theme_dark_text_color
-        } else {
-            R.color.theme_light_text_color
-        }
-        val backgroundColor = if (isDarkTheme) {
-            R.color.theme_dark_background_color
-        } else {
-            R.color.theme_light_background_color
-        }
-        return MyTheme(
-            labelId = R.string.auto_light_dark_theme,
-            textColorId = textColor,
-            backgroundColorId = backgroundColor,
-            primaryColorId = R.color.color_primary,
-            appIconColorId = R.color.color_primary
-        )
-    }
-
     // doesn't really matter what colors we use here, everything will be taken from the system.
     // Use the default dark theme values here.
     private fun getSystemThemeColors(): MyTheme {
         return MyTheme(
-            labelId = R.string.system_default,
+            labelId = R.string.tema_ortix,
             textColorId = R.color.theme_dark_text_color,
             backgroundColorId = R.color.theme_dark_background_color,
             primaryColorId = R.color.color_primary,
@@ -431,7 +391,7 @@ class CustomizationActivity : BaseSimpleActivity() {
         }
 
         binding.customizationPrimaryColorHolder.beVisibleIf(
-            beVisible = curSelectedThemeId != THEME_SYSTEM || !isSPlus()
+            beVisible = curSelectedThemeId != THEME_SYSTEM
         )
     }
 
@@ -909,7 +869,7 @@ class CustomizationActivity : BaseSimpleActivity() {
         else -> getCurrentPrimaryColor()
     }
 
-    private fun getMaterialYouString() = getString(R.string.system_default)
+    private fun getMaterialYouString() = getString(R.string.tema_ortix)
 
     private fun showOrHideThankYouFeatures() {
         val showThankYouFeatures = canAccessGlobalConfig()
