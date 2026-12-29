@@ -108,7 +108,7 @@ Sul PC, con due Syncthing veri e il codice dell'app: certificato cambiato, la ch
 
 ## Impostazioni, colori e Ortix (0.1.4, 29 dicembre 2026)
 
-Criteri in [ORTIX-103.md](ORTIX-103.md). Due emulatori propri Android 15 x86_64: AOSP senza Google per aggiornamento e installazione; con servizi Google (solo per tradurre le librerie ARM) per l'app Ortix 0.6.0. Solo dati finti, nessuna chiamata.
+Criteri in [ORTIX-103.md](ORTIX-103.md). Due emulatori propri Android 15 x86_64: AOSP senza Google per aggiornamento e installazione; con servizi Google (solo per tradurre le librerie ARM) per l'app Ortix 0.6.0. Solo dati finti.
 
 | Prova | Esito |
 |---|---|
@@ -122,14 +122,36 @@ Criteri in [ORTIX-103.md](ORTIX-103.md). Due emulatori propri Android 15 x86_64:
 | Installazione pulita senza Ortix | Si avvia, diventa app Telefono, schermata di sincronizzazione senza voci Ortix |
 | Ortix 0.6.0 vera: riconoscimento, richiesta della cartella, conferma, scelta, stato «Non collegata», schermata di condivisione | Sì |
 
-Non provato: stati «Aggiornata», «In sincronizzazione», «Collegata», «Spento» ricevuti da Ortix (il suo motore ARM non parte su emulatore x86: coperti solo dai test automatici); telefono vero; chiamata e schermata di chiamata con i colori nuovi; Android 10-12; `Ortix` con una cartella diversa da quella già scelta.
+### Chiamate simulate e ripetizione sulla build finale (29 dicembre, sera)
+
+Con «gsm call» della console dell'emulatore, app Telefono predefinita, solo numeri finti (`0000000001`-`0000000099`), in chiaro e in scuro.
+
+| Prova | Chiaro | Scuro |
+|---|---|---|
+| In arrivo a schermo sbloccato: avviso con nome, Rispondi dall'avviso | Sì | Sì |
+| Rifiuta dall'avviso | Sì | Sì |
+| Chiudi dalla schermata di chiamata e dall'avviso «Chiamata in corso» | Sì | Sì |
+| In uscita dal tastierino dell'app, schermata di chiamata, chiusura | Sì | Sì |
+| In arrivo a schermo bloccato con PIN: schermata intera, risposta a scorrimento, il telefono resta bloccato | Sì | rifiuto e risposta a scorrimento |
+| Numero bloccato da una regola | Rifiutato, avviso «Chiamata bloccata» | Rifiutato |
+| Numero in rubrica | Squilla con il nome | Squilla con il nome |
+| Sconosciuto che riattacca | Avviso di chiamata persa (lo mostra Android) | Sì |
+| Pulsanti e testi di avviso, schermata di chiamata, tastierino in chiamata | Si leggono | Si leggono |
+
+Ripetute sulla build finale anche: aggiornamento dalla 0.1.3 (preferenze, regole, chiave, contatti e file identici; chiave ancora valida), tema «Scuro» scelto nella 0.1.3 (identico), installazione pulita (diventa app Telefono, risponde a una chiamata), Ortix 0.6.0 vera (riconoscimento, cartella assegnata, «Non collegata», schermata di condivisione), voci delle impostazioni e di «Personalizza l'aspetto».
+
+Non provato: stati «Aggiornata», «In sincronizzazione», «Collegata», «Spento» ricevuti da Ortix (il suo motore ARM non parte su emulatore x86: coperti solo dai test automatici); telefono vero e chiamate vere; audio, vivavoce e sensore di prossimità; Android 10-14; `Ortix` con una cartella diversa da quella già scelta. L'avviso di chiamata persa è quello di Android, non dell'app.
 
 ![impostazioni](schermate/43-impostazioni.png)
 ![chiaro](schermate/44-colori-chiaro.png)
 ![scuro](schermate/45-colori-scuro.png)
 ![Ortix](schermate/46-cartella-ortix.png)
+![chiamata, chiaro](schermate/47-chiamata-chiaro.png)
+![chiamata, scuro](schermate/48-chiamata-scuro.png)
 
 ## Difetti trovati e corretti
+
+- **I pulsanti dell'avviso di chiamata chiudevano l'app** (dalla 0.1.0 alla 0.1.3, trovato il 29 dicembre provando la 0.1.4). Toccando Rispondi, Rifiuta o Chiudi nell'avviso a comparsa l'app andava in crash: `OrtixApp` sostituiva il contesto di base per avere i testi in italiano e Android non riusciva più ad avviare `CallActionReceiver`. La chiamata restava a squillare e passava al Telefono di sistema. Dalla schermata intera (telefono bloccato) funzionava, per questo le prove precedenti non l'avevano visto. Corretto lasciando il contesto di Android e cambiando solo le risorse; riprodotto sulla 0.1.3, sparito sulla 0.1.4.
 
 - L'app non chiedeva di diventare quella predefinita.
 - Al cambio di chiamata restava per qualche secondo il nome della precedente.
