@@ -33,7 +33,11 @@ object Sincronia {
     private fun radice(c: Context) = File(c.filesDir, "sincronia")
 
     fun cartella(c: Context): Uri? = prefs(c).getString("cartella", null)?.let(Uri::parse)
-    fun nomeCartella(c: Context): String? = cartella(c)?.let { runCatching { android.provider.DocumentsContract.getTreeDocumentId(it).substringAfter(':').ifEmpty { "Memoria" } }.getOrDefault(it.toString()) }
+    /** La cartella dei dati può essere quella concessa o una sua sottocartella (Ortix/Telefono). */
+    fun radiceDocumento(u: Uri): String = if (u.pathSegments.size >= 4 && u.pathSegments[2] == "document") android.provider.DocumentsContract.getDocumentId(u)
+        else android.provider.DocumentsContract.getTreeDocumentId(u)
+
+    fun nomeCartella(c: Context): String? = cartella(c)?.let { runCatching { radiceDocumento(it).substringAfter(':').ifEmpty { "Memoria" } }.getOrDefault(it.toString()) }
 
     private fun dispositivo(c: Context) = prefs(c).getString("dispositivo", null) ?: nuovoDispositivo(c)
     private fun nuovoDispositivo(c: Context) = UUID.randomUUID().toString().replace("-", "").take(12).also { prefs(c).edit().putString("dispositivo", it).commit() }
@@ -50,10 +54,11 @@ object Sincronia {
     }
 
     fun scegliCartella(c: Context, uri: Uri) {
-        c.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        val concessa = android.provider.DocumentsContract.buildTreeDocumentUri(uri.authority, android.provider.DocumentsContract.getTreeDocumentId(uri))
+        c.contentResolver.takePersistableUriPermission(concessa, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         turno.withLock {
             // una cartella diversa può essere vuota: non è quella che si è svuotata
-            if (cartella(c) != uri) apriStato(c).dimenticaCartella()
+            if (cartella(c)?.let { it.authority == uri.authority && radiceDocumento(it) == radiceDocumento(uri) } != true) apriStato(c).dimenticaCartella()
             prefs(c).edit().putString("cartella", uri.toString()).remove("superiore").commit()
         }
         programma(c)

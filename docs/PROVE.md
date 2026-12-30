@@ -149,7 +149,37 @@ Non provato: stati «Aggiornata», «In sincronizzazione», «Collegata», «Spe
 ![chiamata, chiaro](schermate/47-chiamata-chiaro.png)
 ![chiamata, scuro](schermate/48-chiamata-scuro.png)
 
+## Doppioni, conflitti, cartella Ortix e registrazione (0.1.5, 29 dicembre 2026)
+
+Emulatore Android 15 (AOSP, API 35), solo contatti e numeri finti. Test automatici e build release riusciti.
+
+- Al primo avvio compare la proposta della cartella; scelta «Ortix», i contatti vanno in `Ortix/Telefono`.
+- Quattro contatti finti, due coppie di doppioni: «Unisci tutti» ne lascia due.
+- Copia `.sync-conflict` scritta a mano con un nome diverso: il conflitto compare, si sceglie la versione, sparisce anche dal file.
+- «Condividi la rubrica» senza Ortix e senza Syncthing apre la guida.
+- Registrazione accesa: chiamata simulata, file `.m4a` in `Ortix/Registrazioni`, ascolto e cancellazione. Spenta: nessun file.
+- Aggiornamento dalla 0.1.4 con un'altra cartella già scelta: resta quella, nessuna proposta.
+- Tema scuro della schermata di registrazione.
+
+Non provato: **l'audio registrato** (l'emulatore non dice se su un telefono vero si sentono le due voci), Android 16, l'accensione del servizio di accessibilità toccando lo schermo (qui acceso con `adb`), il blocco delle «impostazioni con restrizioni», la condivisione attraverso l'app Ortix e con un secondo dispositivo.
+
+## «Unisci tutti» fra tutti gli account (0.1.6, 29 dicembre 2026)
+
+Emulatore Android 15 (AOSP, API 35). 11 contatti finti in quattro posti (telefono, SIM, un account «lavoro», WhatsApp), scritti con `content insert`: stessa persona con numero senza prefisso, con +39 e con 0039, nome in maiuscolo, invertito, tagliato, con accento. Test automatici e build release riusciti.
+
+- Scheda Contatti: avviso «Hai 7 contatti doppi — Unisci tutti». Menu ⋮: «Unisci tutti i doppioni».
+- Conferma «Unire 7 contatti in 3?» con i nomi; dopo, 3 contatti nell'account Ortix con tutti i numeri e le email, i 7 originali intatti e nascosti dall'elenco.
+- Due persone con lo stesso numero fisso: restano sotto «Da controllare», si uniscono solo una per una.
+- La copia di WhatsApp non conta come doppione.
+- «Mostra» gli originali e di nuovo «Unisci tutti»: nessun contatto in più, note non ripetute.
+- Senza doppioni: tasto spento e «Nessun doppione: ho guardato i contatti di tutti gli account del telefono»; l'avviso sparisce.
+- Tema scuro, aggiornamento dalla 0.1.5, una chiamata simulata.
+
+Non provato: telefono vero e rubrica vera, account veri di Google o di altre app (qui gli account erano finti, e Android li toglie quando cambia l'elenco degli account), rubriche con migliaia di contatti, Android 16. Android 7 (Hisense): l'app richiede Android 10.
+
 ## Difetti trovati e corretti
+
+- **«Unisci tutti» non si trovava** (0.1.5, segnalato da Alan sul suo telefono). Cercava i doppioni solo nell'account Ortix e, non trovandone, non disegnava il tasto. Ora guarda tutti gli account e il tasto c'è sempre.
 
 - **I pulsanti dell'avviso di chiamata chiudevano l'app** (dalla 0.1.0 alla 0.1.3, trovato il 29 dicembre provando la 0.1.4). Toccando Rispondi, Rifiuta o Chiudi nell'avviso a comparsa l'app andava in crash: `OrtixApp` sostituiva il contesto di base per avere i testi in italiano e Android non riusciva più ad avviare `CallActionReceiver`. La chiamata restava a squillare e passava al Telefono di sistema. Dalla schermata intera (telefono bloccato) funzionava, per questo le prove precedenti non l'avevano visto. Corretto lasciando il contesto di Android e cambiando solo le risorse; riprodotto sulla 0.1.3, sparito sulla 0.1.4.
 

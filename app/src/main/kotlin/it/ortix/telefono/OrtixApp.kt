@@ -3,6 +3,8 @@ package it.ortix.telefono
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
+import it.ortix.telefono.sync.Doppioni
+import org.fossify.commons.helpers.ContactsHelper
 import it.ortix.telefono.sync.Sincronia
 import org.fossify.commons.FossifyApp
 import org.fossify.commons.helpers.MyContextWrapper
@@ -26,6 +28,7 @@ class OrtixApp : FossifyApp() {
 
     override fun onCreate() {
         super.onCreate()
+        ContactsHelper.nascosti = { runCatching { Doppioni.nascosti(it) }.getOrDefault(emptySet()) }
         // la sincronizzazione non deve mai impedire di telefonare
         runCatching { Sincronia.programma(this) }
     }

@@ -24,6 +24,7 @@ class RubricaAndroid(private val c: Context) : RubricaTelefono {
 
     companion object {
         private const val FOTO_MASSIMA = 400_000
+        private val MESSAGGI = listOf("com.whatsapp", "org.telegram", "org.thoughtcrime", "com.viber", "com.skype", "org.thunderdog", "com.facebook", "ch.threema")
 
         fun comeSync(c: Context, uri: Uri): Uri = uri.buildUpon()
             .appendQueryParameter(ContactsContract.CALLER_IS_SYNCADAPTER, "true")
@@ -40,8 +41,35 @@ class RubricaAndroid(private val c: Context) : RubricaTelefono {
     override fun rileggi(id: Long): RigaRubrica? = leggi("${RawContacts._ID}=?", arrayOf(id.toString()))?.firstOrNull()
 
     /** Contatti del telefono che non stanno nell'account Ortix (memoria locale, SIM, altri account). */
-    fun altri(): List<Contatto> = leggi("${RawContacts.DELETED}=0 AND (${RawContacts.ACCOUNT_TYPE} IS NULL OR ${RawContacts.ACCOUNT_TYPE}<>?)", arrayOf(tipo))
-        .orEmpty().map { it.contatto }.filter { it.nomeVisibile().isNotBlank() }
+    fun altri(): List<Contatto> = Doppioni.nascosti(c).let { nascosti -> leggi("${RawContacts.DELETED}=0 AND (${RawContacts.ACCOUNT_TYPE} IS NULL OR ${RawContacts.ACCOUNT_TYPE}<>?)", arrayOf(tipo))
+        .orEmpty().filter { it.id.toInt() !in nascosti }.map { it.contatto }.filter { it.nomeVisibile().isNotBlank() } }
+
+    /** I contatti interi con questi identificativi, di qualunque account. */
+    fun interi(id: List<Long>): List<RigaRubrica> = leggi("${RawContacts._ID} IN (${id.joinToString(",")})", emptyArray()).orEmpty().filter { !it.eliminato }
+
+    /** Solo nome, numeri ed email di tutti gli account: basta per cercare i doppioni e non carica le foto. */
+    fun leggeri(): List<Leggero> {
+        val conti = LinkedHashMap<Long, Boolean>()
+        r.query(RawContacts.CONTENT_URI, arrayOf(RawContacts._ID, RawContacts.ACCOUNT_TYPE, RawContacts.ACCOUNT_NAME), "${RawContacts.DELETED}=0", null, RawContacts._ID)?.use {
+            while (it.moveToNext()) {
+                val t = it.getString(1).orEmpty()
+                // le app di messaggi tengono una copia di ogni numero: non sono doppioni della persona
+                if (MESSAGGI.none(t::startsWith)) conti[it.getLong(0)] = t == tipo && it.getString(2) == Conto.NOME
+            }
+        }
+        val dati = HashMap<Long, Contatto>()
+        val tipi = listOf(StructuredName.CONTENT_ITEM_TYPE, Phone.CONTENT_ITEM_TYPE, Email.CONTENT_ITEM_TYPE, Organization.CONTENT_ITEM_TYPE)
+        r.query(Data.CONTENT_URI, arrayOf(Data.RAW_CONTACT_ID, Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3, Data.DATA4, Data.DATA5, Data.DATA6),
+            "${Data.MIMETYPE} IN (?,?,?,?)", tipi.toTypedArray(), Data._ID)?.use {
+            while (it.moveToNext()) {
+                val id = it.l(Data.RAW_CONTACT_ID)
+                if (id in conti) dati[id] = aggiungi(dati[id] ?: Contatto(), it, emptyMap())
+            }
+        }
+        return conti.mapNotNull { (id, nostro) -> dati[id]?.let { Leggero(id, nostro, it) } }
+    }
+
+    data class Leggero(val id: Long, val nostro: Boolean, val contatto: Contatto)
 
     private fun leggi(filtro: String, argomenti: Array<String>): List<RigaRubrica>? = try {
         val nomiGruppi = HashMap<Long, String>()

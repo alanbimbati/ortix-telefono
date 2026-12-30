@@ -23,6 +23,11 @@ import java.io.OutputStream
 import java.util.Locale
 
 class ContactsHelper(val context: Context) {
+    companion object {
+        /** Contatti grezzi da non mostrare: l'app vi mette gli originali dei doppioni uniti. */
+        var nascosti: (Context) -> Set<Int> = { emptySet() }
+    }
+
     private val BATCH_SIZE = 50
     private var displayContactSources = ArrayList<String>()
 
@@ -54,6 +59,8 @@ class ContactsHelper(val context: Context) {
                     contacts.put(it.id, it)
                 }
             }
+
+            nascosti(context).forEach { contacts.remove(it) }
 
             val contactsSize = contacts.size()
             val tempContacts = ArrayList<Contact>(contactsSize)

@@ -23,4 +23,26 @@ class DuplicatiTest {
         assertTrue(u.preferito); assertEquals(setOf("Amici"), u.gruppi); assertEquals("Alfa", u.azienda)
         listOf("uno", "due", "Beta").forEach { assertTrue(it, it in u.note) }
     }
+
+    @Test fun `la stessa persona fra telefono, SIM e account`() {
+        val l = listOf(c("Ada", "Prova", "333 0000001"), c("ADA PROVA", "", "+39 333 0000001"), c("Prova", "Ada", "0039 3330000001"),
+            c("Bruno", "Esempio", "3330000002"), c("Bruno Esem", "", "+393330000002"), c("", "", "333 0000002"))
+        val g = Duplicati.trova(l)
+        assertEquals(setOf(setOf(0, 1, 2), setOf(3, 4, 5)), g.map { it.toSet() }.toSet())
+        g.forEach { gruppo -> assertTrue(Duplicati.sicuro(gruppo.map { l[it] })) }
+    }
+
+    @Test fun `numero di casa in comune fra due persone, da controllare`() {
+        assertFalse(Duplicati.sicuro(listOf(c("Mario", "Finto", "0200000001"), c("Anna", "Finto", "0200000001"))))
+        assertFalse(Duplicati.sicuro(listOf(c("Mamma", "", "3330000003"), c("Carla", "Prova", "3330000003"))))
+        assertTrue(Duplicati.sicuro(listOf(c("A.", "Prova", "3330000004"), c("Ada", "Prova", "3330000004"))))
+    }
+
+    @Test fun `unire due volte non ripete le note e tiene tutti i numeri`() {
+        val altri = listOf(c("Ada", "Prova", "3330000001", note = "uno"), c("A.", "Prova", "3330000009", "ada@example.org", "due"))
+        val prima = Duplicati.unisci(altri)
+        val dopo = Duplicati.unisci(listOf(prima) + altri)
+        assertEquals(prima.note, dopo.note)
+        assertEquals(listOf("3330000001", "3330000009"), dopo.telefoni.map { it.valore })
+    }
 }

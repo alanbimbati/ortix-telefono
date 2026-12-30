@@ -39,6 +39,10 @@
         android:title="Blocco spam"
         app:showAsAction="never" />
     <item
+        android:id="@+id/unisci_doppioni"
+        android:title="Unisci tutti i doppioni"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/organizza"
         android:title="Organizza contatti"
         app:showAsAction="never" />

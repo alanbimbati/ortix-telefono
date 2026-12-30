@@ -23,7 +23,7 @@ class CartellaSaf(private val c: Context, private val albero: Uri) : Cartella {
         }
     }
 
-    private val radice = DocumentsContract.getTreeDocumentId(albero)
+    private val radice = Sincronia.radiceDocumento(albero)
 
     private fun verificaRadice() = prova {
         c.contentResolver.query(DocumentsContract.buildDocumentUriUsingTree(albero, radice), arrayOf(Document.COLUMN_DOCUMENT_ID), null, null, null)

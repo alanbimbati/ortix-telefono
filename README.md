@@ -14,6 +14,8 @@ Licenza: [GPL-3.0](LICENSE).
 - [Sincronizzazione](docs/SINCRONIA.md)
 - [Riconoscere Syncthing](docs/SYNCTHING.md)
 - [Impostazioni, colori e Ortix (0.1.4)](docs/ORTIX-103.md)
+- [Doppioni, condivisione, registrazione e cartella Ortix (0.1.5)](docs/ORTIX-103-0.1.5.md)
+- [Unisci tutti fra tutti gli account (0.1.6)](docs/ORTIX-103-0.1.6.md)
 - [Manutenzione](docs/MANUTENZIONE.md)
 - [Prove](docs/PROVE.md)
 

@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import it.ortix.telefono.ui.OrganizzaActivity
+import it.ortix.telefono.ui.RegistrazioniActivity
 import it.ortix.telefono.ui.SincroniaActivity
 import it.ortix.telefono.ui.SpamActivity
 import org.fossify.commons.dialogs.ChangeDateTimeFormatDialog
@@ -148,6 +149,7 @@ class SettingsActivity : SimpleActivity() {
     private fun setupPrincipali() {
         binding.apply {
             settingsSincroniaHolder.setOnClickListener { startActivity(Intent(this@SettingsActivity, SincroniaActivity::class.java)) }
+            settingsRegistraHolder.setOnClickListener { startActivity(Intent(this@SettingsActivity, RegistrazioniActivity::class.java)) }
             settingsOrganizzaHolder.setOnClickListener { startActivity(Intent(this@SettingsActivity, OrganizzaActivity::class.java)) }
             mostraAvanzate()
             settingsAvanzateHolder.setOnClickListener {

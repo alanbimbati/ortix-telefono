@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -16,6 +17,8 @@ import it.ortix.centro.CentroOrtix
 import it.ortix.telefono.nucleo.Esito
 import it.ortix.telefono.nucleo.SceltaMassa
 import it.ortix.telefono.nucleo.StatoSyncthing
+import it.ortix.telefono.nucleo.ViaOrtix
+import it.ortix.telefono.sync.CartellaOrtix
 import it.ortix.telefono.nucleo.Verdetto
 import it.ortix.telefono.sync.ChiamataAltrove
 import it.ortix.telefono.sync.RubricaAndroid
@@ -29,6 +32,7 @@ import org.fossify.commons.compose.extensions.enableEdgeToEdgeSimple
 import org.fossify.commons.extensions.toast
 
 class SincroniaActivity : BaseComposeActivity() {
+    companion object { const val PROPONI_ORTIX = "proponi-ortix" }
     private data class Dati(val cartella: String?, val ultimo: Sincronia.Ultimo?, val conflitti: List<Sincronia.Conflitto>, val cestino: List<Sincronia.Cestinato>,
         val altri: Int, val registro: Boolean, val altrove: List<ChiamataAltrove>)
     private var dati by mutableStateOf<Dati?>(null)
@@ -66,11 +70,18 @@ class SincroniaActivity : BaseComposeActivity() {
         }
     }
 
+    /** Con Ortix si apre la sua scelta dei dispositivi; altrimenti la guida di Syncthing. */
+    private fun condividi() {
+        val o = ortix
+        if (o != null && o.assegnata && ViaOrtix.stessaCartella(o.percorso, Syncthing.percorso(this)) && centro.richiediCondivisione(this)) return
+        startActivity(Intent(this, SyncthingActivity::class.java))
+    }
+
     @Composable
     private fun Contenuto() {
         val scegli = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u ->
             if (u != null) fai {
-                Sincronia.scegliCartella(this, u)
+                Sincronia.scegliCartella(this, CartellaOrtix.accetta(this, u))
                 // si vede subito la cartella scelta, prima di un giro che può durare minuti
                 dati = dati?.copy(cartella = Sincronia.nomeCartella(this), ultimo = null)
                 Sincronia.esegui(this)
@@ -80,6 +91,8 @@ class SincroniaActivity : BaseComposeActivity() {
             val u = r.data?.data
             if (u != null) fai { Sincronia.scegliCartella(this, u); Sincronia.esegui(this) }
         }
+        var proposta by rememberSaveable { mutableStateOf(intent.getBooleanExtra(PROPONI_ORTIX, false)) }
+        LaunchedEffect(Unit) { if (proposta && Sincronia.cartella(this@SincroniaActivity) == null) { proposta = false; scegli.launch(CartellaOrtix.suggerita()) } }
         var scollega by remember { mutableStateOf(false) }
         var registro by remember { mutableStateOf(false) }
         val d = dati
@@ -88,20 +101,33 @@ class SincroniaActivity : BaseComposeActivity() {
             avviso("La cartella non è cifrata da noi: chi può aprirla legge contatti e regole. Proteggi i dispositivi e, se serve, usa le cartelle cifrate di Syncthing.")
             if (d == null) return@Schermata
             if (d.cartella == null) {
-                testo("Scegli una cartella già condivisa con Syncthing. I contatti dell'account Ortix diventano file vCard, uno per contatto; le regole antispam un file JSON. Se nella cartella ci sono già dei contatti, vengono uniti.")
+                testo("La rubrica va nella cartella Ortix, in Ortix/Telefono. Nella finestra di Android apri «Ortix» (se non c'è, creala) e tocca «Usa questa cartella».")
+                item { Button({ scegli.launch(CartellaOrtix.suggerita()) }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Text("Usa la cartella Ortix") } }
+                testo("I contatti dell'account Ortix diventano file vCard, uno per contatto; le regole antispam un file JSON. Se nella cartella ci sono già dei contatti, vengono uniti.")
                 ortix?.let { o ->
                     if (o.assegnata) {
                         testo("Ortix ha assegnato al Telefono la cartella ${o.percorso}: usandola lo stato di sincronizzazione arriva da Ortix, senza chiavi.")
                         item { Button({ scegliOrtix.launch(centro.scelta(o)) }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Text("Usa la cartella di Ortix") } }
                     } else item { OutlinedButton({ if (!centro.richiediCartella(this@SincroniaActivity)) toast("Apri Ortix e riprova") }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Text("Chiedi la cartella a Ortix") } }
                 }
-                item { Button({ scegli.launch(null) }, Modifier.padding(16.dp)) { Text("Scegli la cartella") } }
+                item { TextButton({ scegli.launch(null) }, Modifier.padding(horizontal = 8.dp)) { Text("Scegli un'altra cartella") } }
                 return@Schermata
             }
             item { Riga("Cartella", d.cartella) { TextButton({ scegli.launch(null) }) { Text("Cambia") } } }
             if (occupato) testo("Sto aggiornando la cartella. Con migliaia di contatti la prima volta può durare diversi minuti; puoi uscire, riprende da dove è arrivata.")
             item {
                 StatoCartella(verdetto) { TextButton({ startActivity(Intent(this@SincroniaActivity, SyncthingActivity::class.java)) }) { Text(if (verdetto?.stato == StatoSyncthing.NON_COLLEGATA) "Come collegarla" else "Dettagli") } }
+            }
+            item { Button({ condividi() }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) { Text("Condividi la rubrica") } }
+            testo("Scegli con quali dispositivi Syncthing tenere uguale la rubrica. Chi la riceve può leggere e modificare i contatti.")
+            titolo("Conflitti")
+            if (d.conflitti.isEmpty()) testo("Nessun contatto da scegliere.")
+            else testo("Modificati in modo diverso su due dispositivi: tocca la versione da tenere.")
+            items(d.conflitti) { x ->
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text("${x.nome}: ${Sincronia.nomeCampo(x.campo)}", style = MaterialTheme.typography.titleMedium)
+                    x.versioni.forEach { v -> OutlinedButton({ fai { Sincronia.risolvi(this@SincroniaActivity, x, v) } }, Modifier.fillMaxWidth().padding(top = 4.dp)) { Text(Sincronia.leggibile(v)) } }
+                }
             }
             d.ultimo?.let { u ->
                 item { Riga(if (u.esito == Esito.FATTO) "Contatti scritti nella cartella" else "Da controllare", "${u.contatti} contatti · ${quando(u.quando)}") { TextButton({ fai { Sincronia.esegui(this@SincroniaActivity) } }, enabled = !occupato) { Text("Adesso") } } }
@@ -121,13 +147,6 @@ class SincroniaActivity : BaseComposeActivity() {
                 if (u.illeggibili.isNotEmpty()) testo("File incompleti o illeggibili, lasciati dove sono: ${u.illeggibili.joinToString(", ")}. Di solito Syncthing li sta ancora copiando.")
             }
             if (d.altri > 0) testo("${d.altri} contatti stanno in altri account o nella memoria del telefono e non vengono sincronizzati. Puoi copiarli da «Organizza contatti».")
-            if (d.conflitti.isNotEmpty()) titolo("Da scegliere: modificati in modo diverso su due dispositivi")
-            items(d.conflitti) { x ->
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("${x.nome}: ${Sincronia.nomeCampo(x.campo)}", style = MaterialTheme.typography.titleMedium)
-                    x.versioni.forEach { v -> OutlinedButton({ fai { Sincronia.risolvi(this@SincroniaActivity, x, v) } }, Modifier.fillMaxWidth().padding(top = 4.dp)) { Text(Sincronia.leggibile(v)) } }
-                }
-            }
             if (d.cestino.isNotEmpty()) titolo("Cestino (90 giorni)")
             items(d.cestino) { x -> Riga(x.nome, "Cancellato il ${quando(x.quando)}") { TextButton({ fai { Sincronia.ripristina(this@SincroniaActivity, x.uid) } }) { Text("Ripristina") } } }
             titolo("Registro chiamate")

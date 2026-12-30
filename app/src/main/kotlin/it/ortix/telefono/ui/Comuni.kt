@@ -3,6 +3,8 @@ package it.ortix.telefono.ui
 import android.app.Activity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
@@ -67,7 +69,7 @@ fun <T> Scelta(titolo: String, voci: List<Pair<T, String>>, attuale: T?, chiudi:
 
 @Composable
 fun Conferma(titolo: String, testo: String, si: String, chiudi: () -> Unit, fai: () -> Unit) = AlertDialog(
-    onDismissRequest = chiudi, title = { Text(titolo) }, text = { Text(testo) },
+    onDismissRequest = chiudi, title = { Text(titolo) }, text = { Text(testo, Modifier.verticalScroll(rememberScrollState())) },
     confirmButton = { TextButton(onClick = { fai(); chiudi() }) { Text(si) } }, dismissButton = { TextButton(onClick = chiudi) { Text("Annulla") } })
 
 fun quando(ms: Long): String = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.ITALY).format(java.util.Date(ms))

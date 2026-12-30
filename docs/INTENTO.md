@@ -50,7 +50,7 @@ Moduli: `app` (telefono e schermate nuove), `rubrica` (contatti), `commons`, `nu
 | Segreteria visiva | No: serve un accordo con l'operatore e il suo protocollo |
 | ID chiamante e spam di Google | No: è un servizio di Google che riceve i numeri. Qui valgono rubrica, regole e liste sul telefono |
 | Filtro chiamate con l'assistente vocale | No: è un servizio Google e l'audio della chiamata è riservato alle app di sistema |
-| Registrazione delle chiamate | No: l'audio della chiamata richiede un permesso (`CAPTURE_AUDIO_OUTPUT`) riservato alle app di sistema |
+| Registrazione delle chiamate | Dalla 0.1.5, solo dal microfono e spenta all'inizio: l'audio della linea richiede un permesso (`CAPTURE_AUDIO_OUTPUT`) riservato alle app di sistema. Vedi [0.1.5](ORTIX-103-0.1.5.md) |
 | Attività vicine, chiamate verificate | No: dati e servizi di Google |
 | Videochiamate dell'operatore | No in questa versione |
 

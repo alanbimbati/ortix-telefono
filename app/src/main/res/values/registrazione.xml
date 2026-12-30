@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="descrizione_registrazione" translatable="false">Serve solo a registrare le tue chiamate dal microfono. Non legge lo schermo, non legge quello che scrivi e non invia nulla.</string>
+</resources>

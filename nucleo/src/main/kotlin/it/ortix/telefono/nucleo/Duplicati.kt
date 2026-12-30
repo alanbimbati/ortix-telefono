@@ -16,10 +16,32 @@ object Duplicati {
         return contatti.indices.groupBy(::radice).values.filter { it.size > 1 }
     }
 
+    /**
+     * Vero se i nomi del gruppo possono essere della stessa persona ("A. Prova", "Ada Prova", nome tagliato dalla SIM, nessun nome).
+     * Falso se sono chiaramente due (numero di casa in comune): quel gruppo non si unisce senza guardarlo.
+     */
+    fun sicuro(gruppo: List<Contatto>): Boolean {
+        val nomi = gruppo.filter { !it.nome.vuoto }.map { parole(it) }.filter { it.isNotEmpty() }
+        return nomi.indices.all { i -> (i + 1 until nomi.size).all { compatibili(nomi[i], nomi[it]) } }
+    }
+
+    private fun compatibili(a: List<String>, b: List<String>): Boolean {
+        if (a.sorted().joinToString("") == b.sorted().joinToString("") || a.joinToString("") == b.joinToString("")) return true
+        val (corto, lungo) = if (a.size <= b.size) a to b else b to a
+        val liberi = lungo.toMutableList()
+        return corto.sortedByDescending { it.length }.all { p ->
+            val trovata = liberi.firstOrNull { it == p } ?: liberi.firstOrNull { it.startsWith(p) || p.startsWith(it) }
+            trovata != null && liberi.remove(trovata)
+        }
+    }
+
+    private fun parole(c: Contatto): List<String> =
+        java.text.Normalizer.normalize(c.nomeVisibile().lowercase(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").split(Regex("[^\\p{L}\\d]+")).filter { it.isNotEmpty() }
+
     /** Un nome di una sola parola ("Marco") è troppo comune per proporre l'unione. */
     private fun nome(c: Contatto): String? {
-        val parole = java.text.Normalizer.normalize(c.nomeVisibile().lowercase(), java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "").split(Regex("[^\\p{L}\\d]+")).filter { it.isNotEmpty() }
+        val parole = parole(c)
         return if (c.nome.vuoto || parole.size < 2) null else parole.sorted().joinToString(" ")
     }
 
@@ -45,7 +67,8 @@ object Duplicati {
         val testi = contatti.map { it.note.trim() }.filter { it.isNotEmpty() }.distinct()
         return primo.copy(
             nome = nome, soprannome = soprannome, azienda = azienda, ruolo = ruolo,
-            note = (testi + note).joinToString("\n"),
+            // unire di nuovo lo stesso contatto non ripete le righe già scritte
+            note = (testi.filter { t -> testi.none { it != t && "\n$t\n" in "\n$it\n" } } + note.filter { n -> testi.none { n in it.lines() } }).joinToString("\n"),
             telefoni = contatti.flatMap { it.telefoni }.distinctBy { Numeri.chiave(it.valore, regione) ?: it.valore },
             email = contatti.flatMap { it.email }.distinctBy { it.valore.trim().lowercase() },
             indirizzi = contatti.flatMap { it.indirizzi }.distinctBy { listOf(it.testo, it.via, it.citta, it.cap) },

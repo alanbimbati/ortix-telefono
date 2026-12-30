@@ -24,6 +24,8 @@
 
     <!-- Android lo richiede anche per 127.0.0.1: serve solo a chiedere conferma a Syncthing su questo telefono. Vedi xml/rete.xml. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- registrazione delle chiamate, spenta finché non la accende l'utente -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
@@ -195,6 +197,19 @@
             android:name="org.fossify.phone.receivers.CallActionReceiver"
             android:enabled="true"
             android:exported="false" />
+
+        <activity android:name="it.ortix.telefono.ui.RegistrazioniActivity" android:exported="false" android:label="Registrazione chiamate" />
+
+        <service
+            android:name="it.ortix.telefono.registra.ServizioRegistrazione"
+            android:exported="true"
+            android:label="@string/app_launcher_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/registrazione" />
+        </service>
 
         <activity android:name="it.ortix.telefono.ui.SpamActivity" android:exported="false" android:label="Blocco spam" android:configChanges="orientation|screenSize" />
         <activity android:name="it.ortix.telefono.ui.OrganizzaActivity" android:exported="false" android:label="Organizza contatti" android:configChanges="orientation|screenSize" />

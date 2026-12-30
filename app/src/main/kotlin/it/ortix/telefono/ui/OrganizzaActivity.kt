@@ -18,6 +18,7 @@ import ezvcard.VCardVersion
 import ezvcard.io.text.VCardReader
 import it.ortix.telefono.nucleo.*
 import it.ortix.telefono.sync.Conto
+import it.ortix.telefono.sync.Doppioni
 import it.ortix.telefono.sync.RubricaAndroid
 import it.ortix.telefono.sync.Sincronia
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +33,12 @@ import org.fossify.contacts.activities.GroupContactsActivity
 import org.fossify.contacts.helpers.GROUP
 
 class OrganizzaActivity : BaseComposeActivity() {
-    private data class Dati(val nostri: List<RigaRubrica>, val altri: List<Contatto>, val gruppi: List<Group>, val doppioni: List<List<RigaRubrica>>)
+    companion object {
+        const val UNISCI = "unisci"
+    }
+
+    private var chiedi = false
+    private data class Dati(val nostri: List<RigaRubrica>, val altri: List<Contatto>, val gruppi: List<Group>, val doppioni: Doppioni.Trovati, val nascosti: Int, val condivisa: Boolean)
     private var dati by mutableStateOf<Dati?>(null)
     private var occupato by mutableStateOf(false)
     private var avanzamento by mutableIntStateOf(0)
@@ -40,6 +46,7 @@ class OrganizzaActivity : BaseComposeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdgeSimple()
+        chiedi = savedInstanceState == null && intent.getBooleanExtra(UNISCI, false)
         setContent { Contenuto() }
     }
 
@@ -54,7 +61,8 @@ class OrganizzaActivity : BaseComposeActivity() {
                 withContext(Dispatchers.Main) { esito.exceptionOrNull()?.let { toast(it.message ?: "Operazione non riuscita") } ?: esito.getOrNull()?.let { toast(it) } }
                 val rubrica = RubricaAndroid(c)
                 val nostri = rubrica.leggi().orEmpty().filter { !it.eliminato }
-                Dati(nostri, rubrica.altri(), ContactsHelper(c).getStoredGroupsSync().sortedBy { it.title }, Duplicati.trova(nostri.map { it.contatto }).map { g -> g.map { nostri[it] } })
+                Dati(nostri, rubrica.altri(), ContactsHelper(c).getStoredGroupsSync().sortedBy { it.title },
+                    Doppioni.cerca(c), Doppioni.nascosti(c).size, Sincronia.cartella(c) != null)
             }
             occupato = false
             avanzamento = 0
@@ -73,12 +81,25 @@ class OrganizzaActivity : BaseComposeActivity() {
 
     private fun impronta(c: Contatto) = c.nomeVisibile().lowercase() + c.telefoni.mapNotNull { Numeri.chiave(it.valore) }.sorted() + c.email.map { it.valore.lowercase() }.sorted()
 
-    private fun unisci(gruppo: List<RigaRubrica>) = fai {
-        val rubrica = RubricaAndroid(this)
-        if (!rubrica.aggiorna(gruppo.first(), Duplicati.unisci(gruppo.map { it.contatto }))) error("Il contatto è cambiato nel frattempo: riprova")
-        gruppo.drop(1).forEach { rubrica.eliminaDaUtente(it.id) }
+    private fun unisci(gruppo: Doppioni.Gruppo) = fai {
+        if (!Doppioni.unisci(this, gruppo)) error("Il contatto è cambiato nel frattempo: riprova")
         Sincronia.richiedi(this)
         "Contatti uniti"
+    }
+
+    private fun unisciTutti(gruppi: List<Doppioni.Gruppo>) = fai {
+        var fatti = 0
+        gruppi.forEachIndexed { i, g ->
+            if (runCatching { Doppioni.unisci(this, g) }.getOrDefault(false)) fatti++
+            if (i % 20 == 19) avanzamento = i + 1
+        }
+        Sincronia.richiedi(this)
+        if (fatti == gruppi.size) "Doppioni uniti: ${gruppi.sumOf { it.righe.size }} contatti in $fatti" else "Uniti $fatti gruppi su ${gruppi.size}: per gli altri riprova"
+    }
+
+    private fun mostraOriginali() = fai {
+        Doppioni.mostra(this)
+        "Originali di nuovo in elenco"
     }
 
     private fun importa(uri: Uri) = fai {
@@ -108,13 +129,26 @@ class OrganizzaActivity : BaseComposeActivity() {
     private fun Contenuto() {
         val apri = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(::importa) }
         val salva = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/x-vcard")) { it?.let(::esporta) }
-        var daUnire by remember { mutableStateOf<List<RigaRubrica>?>(null) }
+        var daUnire by remember { mutableStateOf<Doppioni.Gruppo?>(null) }
         var gruppo by remember { mutableStateOf(false) }
+        var tutti by remember { mutableStateOf<List<Doppioni.Gruppo>?>(null) }
         val d = dati
         Schermata("Organizza contatti", this) {
             item { Box(Modifier.fillMaxWidth().height(4.dp)) { if (occupato) LinearProgressIndicator(Modifier.fillMaxWidth()) } }
             if (avanzamento > 0) testo("Contatti scritti finora: $avanzamento")
-            if (d == null) return@Schermata
+            if (d == null) { testo("Cerco i doppioni…"); return@Schermata }
+            val sicuri = d.doppioni.sicuri
+            titolo("Doppioni")
+            item { Button({ tutti = sicuri }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), enabled = !occupato && sicuri.isNotEmpty()) { Text("Unisci tutti i doppioni (${sicuri.sumOf { it.righe.size }})") } }
+            if (sicuri.isEmpty() && d.doppioni.dubbi.isEmpty()) testo("Nessun doppione: ho guardato i contatti di tutti gli account del telefono.")
+            else if (sicuri.isEmpty()) testo("Niente da unire in un colpo solo: guarda qui sotto.")
+            items(sicuri) { g -> Riga(g.titolo, "${g.righe.size} contatti") { TextButton({ daUnire = g }, enabled = !occupato) { Text("Unisci") } } }
+            if (d.doppioni.dubbi.isNotEmpty()) {
+                titolo("Da controllare")
+                testo("Hanno un numero o un'email in comune ma nomi diversi: forse sono due persone.")
+                items(d.doppioni.dubbi) { g -> Riga(g.titolo, "${g.righe.size} contatti") { TextButton({ daUnire = g }, enabled = !occupato) { Text("Unisci") } } }
+            }
+            if (d.nascosti > 0) item { Riga("Originali nascosti", "${d.nascosti} contatti di altri account, non toccati: nell'elenco vedi quello unito.") { TextButton(::mostraOriginali, enabled = !occupato) { Text("Mostra") } } }
             titolo("Dove stanno i contatti")
             item { Riga("Account Ortix", "${d.nostri.size} contatti. Sono nella rubrica di sistema, visibili alle altre app, e sono quelli che si sincronizzano.") }
             if (d.altri.isNotEmpty()) item { Riga("Altri account e memoria del telefono", "${d.altri.size} contatti. La copia lascia gli originali al loro posto.") { TextButton(::copia, enabled = !occupato) { Text("Copia in Ortix") } } }
@@ -122,15 +156,21 @@ class OrganizzaActivity : BaseComposeActivity() {
             titolo("Gruppi")
             items(d.gruppi) { g -> Riga(g.title, "", { startActivity(Intent(this@OrganizzaActivity, GroupContactsActivity::class.java).putExtra(GROUP, g)) }) }
             item { TextButton({ gruppo = true }, Modifier.padding(horizontal = 4.dp)) { Text("Nuovo gruppo") } }
-            titolo("Doppioni")
-            if (d.doppioni.isEmpty()) testo("Nessun doppione nell'account Ortix.")
-            items(d.doppioni) { g -> Riga(g.map { it.contatto.nomeVisibile() }.distinct().joinToString(" · "), "${g.size} contatti con numero, email o nome in comune") { TextButton({ daUnire = g }) { Text("Unisci") } } }
             titolo("File vCard")
             item { Row(Modifier.padding(horizontal = 4.dp)) { TextButton({ apri.launch(arrayOf("text/x-vcard", "text/vcard", "text/directory", "application/octet-stream")) }) { Text("Importa") }; TextButton({ salva.launch("contatti.vcf") }) { Text("Esporta tutti") } } }
         }
+        val doveVa = "\n\nIl contatto unito sta nell'account Ortix" + (if (d?.condivisa == true) ", quindi anche nella cartella condivisa" else "") +
+            ". Numeri, email e note si conservano. I contatti degli altri account non si cancellano: li nascondo dall'elenco e puoi rivederli."
+        LaunchedEffect(d != null) {
+            if (chiedi && d != null) { chiedi = false; if (d.doppioni.sicuri.isNotEmpty()) tutti = d.doppioni.sicuri }
+        }
         daUnire?.let { g ->
-            Conferma("Unire ${g.size} contatti?", g.joinToString("\n") { r -> "• " + (listOf(r.contatto.nomeVisibile()) + r.contatto.telefoni.map { it.valore } + r.contatto.email.map { it.valore }).distinct().joinToString(", ") } +
-                "\n\nI valori diversi si conservano; quelli in contrasto finiscono nelle note.", "Unisci", { daUnire = null }) { unisci(g) }
+            Conferma("Unire ${g.righe.size} contatti in 1?", g.righe.joinToString("\n") { r -> "• " + (listOf(r.contatto.nomeVisibile()) + r.contatto.telefoni.map { it.valore } + r.contatto.email.map { it.valore }).distinct().joinToString(", ") } +
+                doveVa, "Unisci", { daUnire = null }) { unisci(g) }
+        }
+        tutti?.let { g ->
+            Conferma("Unire ${g.sumOf { it.righe.size }} contatti in ${g.size}?", g.take(30).joinToString("\n") { "• " + it.righe.joinToString(" + ") { r -> r.contatto.nomeVisibile() } } +
+                (if (g.size > 30) "\n… e altri ${g.size - 30} gruppi" else "") + doveVa, "Unisci tutti", { tutti = null }) { unisciTutti(g) }
         }
         if (gruppo) {
             var nome by remember { mutableStateOf("") }

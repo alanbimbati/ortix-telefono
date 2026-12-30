@@ -5,6 +5,7 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
 import it.ortix.telefono.antispam.Emergenza
+import it.ortix.telefono.registra.Registratore
 import org.fossify.commons.extensions.canUseFullScreenIntent
 import org.fossify.commons.extensions.hasPermission
 import org.fossify.commons.helpers.MyContextWrapper
@@ -31,6 +32,16 @@ class CallService : InCallService() {
             } else {
                 callNotificationManager.setupNotification()
             }
+            if (state == Call.STATE_ACTIVE) registra(call)
+        }
+    }
+
+    private fun registra(call: Call) {
+        runCatching {
+            val numero = call.details?.handle?.schemeSpecificPart
+            if (!Registratore.pronta(this) || Registratore.inCorso || Emergenza.numero(this, numero)) return
+            if (Registratore.vivavoce(this) && callAudioState?.route == CallAudioState.ROUTE_EARPIECE) setAudioRoute(CallAudioState.ROUTE_SPEAKER)
+            Registratore.avvia(this, numero)
         }
     }
 
@@ -79,6 +90,7 @@ class CallService : InCallService() {
         val wasPrimaryCall = call == CallManager.getPrimaryCall()
         CallManager.onCallRemoved(call)
         if (CallManager.getPhoneState() == NoCall) {
+            runCatching { Registratore.ferma(this) }
             CallManager.inCallService = null
             callNotificationManager.cancelNotification()
         } else {
@@ -100,6 +112,7 @@ class CallService : InCallService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        runCatching { Registratore.ferma(this) }
         callNotificationManager.cancelNotification()
     }
 }

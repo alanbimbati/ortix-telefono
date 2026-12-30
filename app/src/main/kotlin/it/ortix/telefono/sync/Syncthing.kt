@@ -29,7 +29,7 @@ object Syncthing {
     // --- la cartella ---
 
     /** Percorso leggibile da Syncthing, per esempio /storage/emulated/0/Sync/Ortix. Null se la cartella non è nella memoria del telefono o sulla scheda. */
-    fun percorso(c: Context): String? = Sincronia.cartella(c)?.let { if (it.authority == ESTERNA) percorso(DocumentsContract.getTreeDocumentId(it)) else null }
+    fun percorso(c: Context): String? = Sincronia.cartella(c)?.let { if (it.authority == ESTERNA) percorso(Sincronia.radiceDocumento(it)) else null }
     private fun percorso(id: String): String? {
         val (volume, resto) = id.split(':', limit = 2).takeIf { it.size == 2 } ?: return null
         val radice = when (volume) { "primary" -> "/storage/emulated/0"; "home" -> "/storage/emulated/0/Documents"; else -> "/storage/$volume" }
@@ -49,7 +49,7 @@ object Syncthing {
     }
 
     private fun contiene(sopra: Uri, dati: Uri): Boolean {
-        val s = DocumentsContract.getTreeDocumentId(sopra); val d = DocumentsContract.getTreeDocumentId(dati)
+        val s = DocumentsContract.getTreeDocumentId(sopra); val d = Sincronia.radiceDocumento(dati)
         return sopra.authority == dati.authority && d != s && d.startsWith(if (s.endsWith(":")) s else "$s/")
     }
 
@@ -70,7 +70,7 @@ object Syncthing {
     }
 
     private fun livelli(c: Context, dati: Uri): List<Livello> = buildList {
-        val id = DocumentsContract.getTreeDocumentId(dati)
+        val id = Sincronia.radiceDocumento(dati)
         add(livello(c, dati, id, ""))
         val sopra = superiore(c)?.takeIf { it.authority == ESTERNA && contiene(it, dati) } ?: return@buildList
         val cima = DocumentsContract.getTreeDocumentId(sopra)
@@ -102,7 +102,7 @@ object Syncthing {
         }
         val v = daOrtix ?: if (dati == null) Verdetto(StatoSyncthing.NON_COLLEGATA, listOf("Prima scegli una cartella.")) else runCatching {
             val file = HashMap<String, FileVisto>(); var arrivo = 0; var conflitti = 0
-            val cima = figli(c, dati, DocumentsContract.getTreeDocumentId(dati))
+            val cima = figli(c, dati, Sincronia.radiceDocumento(dati))
             fun metti(prima: String, voci: List<Voce>) = voci.forEach { f ->
                 if (CercaSegnale.inArrivo(f.nome)) arrivo++ else if (CercaSegnale.inConflitto(f.nome)) conflitti++
                 if (FileOrtix.nostro(prima + f.nome)) file[prima + f.nome] = FileVisto(f.nome, f.dimensione, f.modificato)

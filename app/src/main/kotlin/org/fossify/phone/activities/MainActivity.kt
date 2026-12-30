@@ -1,5 +1,8 @@
 package org.fossify.phone.activities
 
+import org.fossify.commons.helpers.PERMISSION_READ_CONTACTS
+import org.fossify.commons.extensions.hasPermission
+import androidx.appcompat.app.AlertDialog
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
@@ -19,6 +22,7 @@ import com.google.android.material.snackbar.Snackbar
 import me.grantland.widget.AutofitHelper
 import it.ortix.telefono.sync.Sincronia
 import it.ortix.telefono.ui.InfoActivity
+import it.ortix.telefono.sync.Doppioni
 import it.ortix.telefono.ui.OrganizzaActivity
 import it.ortix.telefono.ui.SincroniaActivity
 import it.ortix.telefono.ui.SpamActivity
@@ -106,8 +110,22 @@ class MainActivity : SimpleActivity() {
         Contact.sorting = config.sorting
     }
 
+    private fun proponiCartellaOrtix() {
+        val prefs = Sincronia.prefs(this)
+        if (!isDefaultDialer() || !hasPermission(PERMISSION_READ_CONTACTS) || Sincronia.cartella(this) != null || prefs.getBoolean("proposta-ortix", false)) return
+        prefs.edit().putBoolean("proposta-ortix", true).apply()
+        AlertDialog.Builder(this)
+            .setTitle("Rubrica nella cartella Ortix")
+            .setMessage("La rubrica va salvata in Ortix/Telefono. Android chiede una volta di scegliere la cartella «Ortix»: se non c'è, creala.")
+            .setPositiveButton("Scegli") { _, _ -> startActivity(Intent(this, SincroniaActivity::class.java).putExtra(SincroniaActivity.PROPONI_ORTIX, true)) }
+            .setNegativeButton("Più tardi", null)
+            .show()
+    }
+
     override fun onResume() {
         super.onResume()
+        proponiCartellaOrtix()
+        cercaDoppioni()
         if (storedShowTabs != config.showTabs) {
             config.lastUsedViewPagerPage = 0
             System.exit(0)
@@ -191,7 +209,30 @@ class MainActivity : SimpleActivity() {
         EventBus.getDefault().unregister(this)
     }
 
+    private var doppioni: Doppioni.Quanti? = null
+
+    private fun unisciDoppioni() = startActivity(Intent(this, OrganizzaActivity::class.java).putExtra(OrganizzaActivity.UNISCI, true))
+
+    private fun cercaDoppioni() {
+        ensureBackgroundThread {
+            val trovati = runCatching { Doppioni.conta(this) }.getOrNull()
+            runOnUiThread { doppioni = trovati; mostraDoppioni() }
+        }
+    }
+
+    /** L'avviso sta nella scheda Contatti, sopra l'elenco. */
+    private fun mostraDoppioni() {
+        val d = doppioni
+        val contatti = getCurrentFragment() != null && getCurrentFragment() == getContactsFragment()
+        binding.doppioniAvviso.beVisibleIf(contatti && d != null && d.sicuri + d.dubbi > 0)
+        if (d == null) return
+        binding.doppioniAvviso.text = if (d.sicuri > 0) "Hai ${d.sicuri} contatti doppi — Unisci tutti" else "Hai ${d.dubbi} contatti forse doppi — Controlla"
+        binding.doppioniAvviso.setTextColor(0xFFC9EDB2.toInt())
+        binding.doppioniAvviso.setOnClickListener { unisciDoppioni() }
+    }
+
     private fun refreshMenuItems() {
+        mostraDoppioni()
         val currentFragment = getCurrentFragment()
         binding.mainMenu.requireToolbar().menu.apply {
             findItem(R.id.clear_call_history).isVisible = currentFragment == getRecentsFragment()
@@ -227,6 +268,7 @@ class MainActivity : SimpleActivity() {
                     R.id.filter -> showFilterDialog()
                     R.id.blocco_spam -> startActivity(Intent(this@MainActivity, SpamActivity::class.java))
                     R.id.organizza -> startActivity(Intent(this@MainActivity, OrganizzaActivity::class.java))
+                    R.id.unisci_doppioni -> unisciDoppioni()
                     R.id.sincronia -> startActivity(Intent(this@MainActivity, SincroniaActivity::class.java))
                     R.id.settings -> launchSettings()
                     R.id.change_view_type -> changeViewType()
