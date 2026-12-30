@@ -327,6 +327,14 @@ object ViaOrtix {
     }
 
     /**
+     * Dopo una conferma chiesta a Ortix: vero se la cartella assegnata va presa subito, senza un secondo tocco.
+     * [prima] e [ora] sono quelle assegnate prima della richiesta e al ritorno (null = nessuna: anche annullando).
+     * Se i dati sono già lì con l'accesso di Android non si tocca niente; con quello di Ortix lo si riprende.
+     */
+    fun daPrendere(prima: String?, ora: String?, dati: String?, accessoDiOrtix: Boolean) =
+        ora != null && ora != prima && (accessoDiOrtix || !stessaCartella(ora, dati))
+
+    /**
      * Null quando Ortix non sa dire niente di questa cartella: allora valgono la chiave o il segnale, come prima.
      * Vale anche se Ortix non la vede collegata ma c'è una chiave: può essere un altro Syncthing a seguirla.
      */

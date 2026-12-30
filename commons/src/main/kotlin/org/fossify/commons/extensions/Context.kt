@@ -1078,6 +1078,7 @@ fun Context.getCornerRadius() = resources.getDimension(R.dimen.rounded_corner_ra
 // we need the Default Dialer functionality only in Simple Dialer and in Simple Contacts for now
 fun Context.isDefaultDialer(): Boolean {
     // Ortix: l'originale rispondeva sempre "sì" ai pacchetti diversi da org.fossify.*
+    if (!isQPlus()) return telecomManager.defaultDialerPackage == packageName
     val roleManager = getSystemService(RoleManager::class.java) ?: return telecomManager.defaultDialerPackage == packageName
     return roleManager.isRoleAvailable(RoleManager.ROLE_DIALER) && roleManager.isRoleHeld(RoleManager.ROLE_DIALER)
 }

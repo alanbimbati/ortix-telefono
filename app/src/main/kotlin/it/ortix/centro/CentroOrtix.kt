@@ -11,6 +11,7 @@ import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
@@ -74,6 +75,25 @@ class CentroOrtix(context: Context) {
         @JvmField val uri: Uri?
     )
 
+    /** Una delle cartelle di cui quest'app può sapere lo stato (contratto 2). */
+    class Cartella internal constructor(
+        @JvmField val percorso: String,
+        /** Uno dei codici di [Codici]. */
+        @JvmField val codice: String,
+        @JvmField val spiegazione: String,
+        @JvmField val conflitti: Int,
+        @JvmField val ultimoArrivo: Long,
+        /** È la cartella assegnata all'app. */
+        @JvmField val assegnata: Boolean,
+        @JvmField val condivisa: Boolean,
+        /** Identificativo e titolo dalla scheda dell'album, o vuoti. */
+        @JvmField val albumId: String,
+        @JvmField val titolo: String
+    ) {
+        /** Vero solo se in questo momento un altro dispositivo ha tutto. */
+        val aggiornata: Boolean get() = codice == Codici.AGGIORNATA
+    }
+
     fun interface Ascolto {
         fun cambiato()
     }
@@ -85,6 +105,45 @@ class CentroOrtix(context: Context) {
     } catch (e: Exception) {
         false
     }
+
+    /** 0 se Ortix manca o rifiuta; 1 fino alla 0.8.1; 2 dalla 0.9.0, con più cartelle per app. */
+    fun contratto(): Int {
+        if (!isGenuine()) return 0
+        return try {
+            val result = context.contentResolver.call(BASE, METODO_VERSIONE, null, null) ?: return 0
+            if (result.getInt(VERSIONE) < API) 0 else result.getInt(CONTRATTO, 1)
+        } catch (e: Exception) {
+            0
+        }
+    }
+
+    fun cartelle(): List<Cartella> = read("cartelle") { cursor -> cursor.map { it.cartella() } }.orEmpty()
+
+    /** Lo stato di una cartella (o sottocartella) che l'app può vedere, altrimenti null. */
+    fun cartella(percorso: String): Cartella? =
+        read("cartella", percorso) { cursor -> if (cursor.moveToFirst()) cursor.cartella() else null }
+
+    fun dispositivi(percorso: String): List<Dispositivo> =
+        read("cartella_dispositivi", percorso) { cursor -> cursor.map { it.dispositivo() } }.orEmpty()
+
+    fun conflitti(percorso: String): List<Conflitto> =
+        read("cartella_conflitti", percorso) { cursor -> cursor.map { it.conflitto() } }.orEmpty()
+
+    fun ignorati(percorso: String): List<String> =
+        read("cartella_ignorati", percorso) { cursor -> cursor.map { it.text("percorso").orEmpty() } }.orEmpty()
+
+    /**
+     * Chiede a Ortix di condividere [percorso] senza farlo diventare la cartella dell'app: i dispositivi
+     * si scelgono lì. Con [tipo] ([ALBUM_FOTO] o [ALBUM_MUSICA]) è un album, con [titolo] facoltativo.
+     * Falso se Ortix manca o ha un contratto sotto 2.
+     */
+    @JvmOverloads
+    fun richiediCondivisioneCartella(
+        activity: Activity, percorso: String, tipo: String? = null, titolo: String? = null
+    ): Boolean = richiedi(activity, METODO_CONDIVIDI_CARTELLA, percorso, Bundle().apply {
+        putString(TIPO, tipo)
+        putString(TITOLO, titolo)
+    })
 
     fun stato(): Stato = read("stato") { cursor ->
         if (!cursor.moveToFirst()) return@read null
@@ -98,23 +157,11 @@ class CentroOrtix(context: Context) {
         "Ortix non c'è, è una versione vecchia o non riconosce quest'app.", null, null, 0, 0
     )
 
-    fun dispositivi(): List<Dispositivo> = read("dispositivi") { cursor ->
-        cursor.map {
-            Dispositivo(
-                it.text("nome").orEmpty(), it.number("collegato") == 1L,
-                it.number("aggiornato") == 1L, it.number("visto")
-            )
-        }
-    }.orEmpty()
+    fun dispositivi(): List<Dispositivo> =
+        read("dispositivi") { cursor -> cursor.map { it.dispositivo() } }.orEmpty()
 
-    fun conflitti(): List<Conflitto> = read("conflitti") { cursor ->
-        cursor.map {
-            Conflitto(
-                it.text("copia").orEmpty(), it.text("originale").orEmpty(),
-                it.number("dimensione"), it.number("modificato")
-            )
-        }
-    }.orEmpty()
+    fun conflitti(): List<Conflitto> =
+        read("conflitti") { cursor -> cursor.map { it.conflitto() } }.orEmpty()
 
     /** File che la cartella tiene solo su questo telefono, per via delle regole di esclusione. */
     fun ignorati(): List<String> =
@@ -122,9 +169,12 @@ class CentroOrtix(context: Context) {
 
     /**
      * Chiede a Ortix di assegnare una cartella: apre la sua schermata di conferma.
+     * [percorso] è la cartella che l'app usa o propone: Ortix la mostra, e decide la persona.
      * Al ritorno, in `onResume`, si rilegge [stato]. Falso se non si può chiedere.
      */
-    fun richiediCartella(activity: Activity): Boolean = richiedi(activity, METODO_RICHIEDI)
+    @JvmOverloads
+    fun richiediCartella(activity: Activity, percorso: String? = null): Boolean =
+        richiedi(activity, METODO_RICHIEDI, percorso)
 
     /**
      * Apre in Ortix la scelta dei dispositivi con cui condividere la cartella dell'app. L'app da sola
@@ -135,10 +185,12 @@ class CentroOrtix(context: Context) {
     /** Apre in Ortix la conferma per smettere di condividere. I file restano. */
     fun richiediRevoca(activity: Activity): Boolean = richiedi(activity, METODO_REVOCA)
 
-    private fun richiedi(activity: Activity, metodo: String): Boolean {
+    private fun richiedi(
+        activity: Activity, metodo: String, percorso: String? = null, extras: Bundle? = null
+    ): Boolean {
         if (!isGenuine()) return false
         return try {
-            val result = context.contentResolver.call(BASE, metodo, null, null) ?: return false
+            val result = context.contentResolver.call(BASE, metodo, percorso, extras) ?: return false
             @Suppress("DEPRECATION")
             val pending = result.getParcelable<PendingIntent>(APRI) ?: return false
             val options = if (Build.VERSION.SDK_INT >= 34) {
@@ -188,11 +240,11 @@ class CentroOrtix(context: Context) {
 
     /** Ripiego: la scelta di sistema, già aperta sulla cartella giusta. Bastano due tocchi. */
     fun scelta(stato: Stato): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-        val relative = stato.percorso?.substringAfter("/storage/emulated/0/", "").orEmpty()
-        if (relative.isNotEmpty() && Build.VERSION.SDK_INT >= 26) {
+        val document = stato.percorso?.let { Percorsi.documento(it) }
+        if (document != null && Build.VERSION.SDK_INT >= 26) {
             putExtra(
                 DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(
-                    "com.android.externalstorage.documents", "primary:$relative"
+                    "com.android.externalstorage.documents", document
                 )
             )
         }
@@ -216,10 +268,26 @@ class CentroOrtix(context: Context) {
         (osservatore as? ContentObserver)?.let { context.contentResolver.unregisterContentObserver(it) }
     }
 
-    private fun <T> read(path: String, block: (Cursor) -> T?): T? {
+    private fun Cursor.cartella() = Cartella(
+        text("percorso").orEmpty(), text("codice") ?: Codici.SCONOSCIUTO, text("spiegazione").orEmpty(),
+        number("conflitti").toInt(), number("ultimo_arrivo"), number("assegnata") == 1L,
+        number("condivisa") == 1L, text("album_id").orEmpty(), text("titolo").orEmpty()
+    )
+
+    private fun Cursor.dispositivo() = Dispositivo(
+        text("nome").orEmpty(), number("collegato") == 1L, number("aggiornato") == 1L, number("visto")
+    )
+
+    private fun Cursor.conflitto() = Conflitto(
+        text("copia").orEmpty(), text("originale").orEmpty(), number("dimensione"), number("modificato")
+    )
+
+    private fun <T> read(path: String, percorso: String? = null, block: (Cursor) -> T?): T? {
         if (!isGenuine()) return null
         return try {
-            context.contentResolver.query(Uri.withAppendedPath(BASE, path), null, null, null, null)
+            val uri = Uri.withAppendedPath(BASE, path).buildUpon()
+                .apply { if (percorso != null) appendQueryParameter("percorso", percorso) }.build()
+            context.contentResolver.query(uri, null, null, null, null)
                 ?.use(block)
         } catch (e: Exception) {
             // Centro rifiutato, spento o aggiornato in questo momento: per chi chiama è uguale.
@@ -259,6 +327,20 @@ class CentroOrtix(context: Context) {
         const val SCONOSCIUTO = "sconosciuto"
     }
 
+    /** Sta a parte perché funzioni anche senza Android, nelle prove. */
+    object Percorsi {
+        /**
+         * L'identificativo del selettore di Android per un percorso: `primary:…` per la memoria interna di
+         * qualunque utente, `XXXX-XXXX:…` per una scheda. Null per tutto il resto.
+         */
+        @JvmStatic
+        fun documento(percorso: String): String? {
+            Regex("^/storage/emulated/\\d+/(.+)$").find(percorso)?.let { return "primary:${it.groupValues[1]}" }
+            return Regex("^/storage/([0-9A-Fa-f]{4}-[0-9A-Fa-f]{4})/(.+)$").find(percorso)
+                ?.let { "${it.groupValues[1]}:${it.groupValues[2]}" }
+        }
+    }
+
     companion object {
         const val PACCHETTO = "it.ortix.file"
         const val AUTORITA = "it.ortix.file.centro"
@@ -267,6 +349,13 @@ class CentroOrtix(context: Context) {
         const val METODO_RICHIEDI = "richiedi_cartella"
         const val METODO_CONDIVIDI = "condividi"
         const val METODO_REVOCA = "revoca"
+        const val METODO_CONDIVIDI_CARTELLA = "condividi_cartella"
+        const val CONTRATTO = "contratto"
+        const val CONTRATTO_ATTUALE = 2
+        const val TIPO = "tipo"
+        const val TITOLO = "titolo"
+        const val ALBUM_FOTO = "foto"
+        const val ALBUM_MUSICA = "musica"
         const val VERSIONE = "versione"
         const val APRI = "apri"
         @JvmField val BASE: Uri = Uri.parse("${ContentResolver.SCHEME_CONTENT}://$AUTORITA/v$API")

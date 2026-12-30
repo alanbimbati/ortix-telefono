@@ -37,7 +37,7 @@ object Sincronia {
     fun radiceDocumento(u: Uri): String = if (u.pathSegments.size >= 4 && u.pathSegments[2] == "document") android.provider.DocumentsContract.getDocumentId(u)
         else android.provider.DocumentsContract.getTreeDocumentId(u)
 
-    fun nomeCartella(c: Context): String? = cartella(c)?.let { runCatching { radiceDocumento(it).substringAfter(':').ifEmpty { "Memoria" } }.getOrDefault(it.toString()) }
+    fun nomeCartella(c: Context): String? = cartella(c)?.let { u -> prefs(c).getString("percorso-ortix", null)?.takeIf { prefs(c).getString("uri-ortix", null) == u.toString() }?.removePrefix("/storage/emulated/0/") } ?: cartella(c)?.let { runCatching { radiceDocumento(it).substringAfter(':').ifEmpty { "Memoria" } }.getOrDefault(it.toString()) }
 
     private fun dispositivo(c: Context) = prefs(c).getString("dispositivo", null) ?: nuovoDispositivo(c)
     private fun nuovoDispositivo(c: Context) = UUID.randomUUID().toString().replace("-", "").take(12).also { prefs(c).edit().putString("dispositivo", it).commit() }

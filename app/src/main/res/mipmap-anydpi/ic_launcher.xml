@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 7: niente icone adattive. Stessi disegni, ritagliati come farebbe il sistema (72 su 108). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_launcher_background" android:width="48dp" android:height="48dp" android:gravity="center" />
+    <item android:drawable="@drawable/ic_launcher_foreground" android:width="72dp" android:height="72dp" android:gravity="center" />
+</layer-list>

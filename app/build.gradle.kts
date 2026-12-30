@@ -78,6 +78,7 @@ android {
     }
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true // java.time e Base64 su Android 7
         val currentJavaVersionFromLibs =
             JavaVersion.valueOf(libs.versions.app.build.javaVersion.get())
         sourceCompatibility = currentJavaVersionFromLibs
@@ -116,6 +117,7 @@ android {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar)
     implementation(project(":commons"))
     implementation(project(":rubrica"))
     implementation(project(":nucleo"))

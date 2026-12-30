@@ -39,6 +39,7 @@ android {
     }
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true // java.time e Base64 su Android 7
         val currentJavaVersionFromLibs =
             JavaVersion.valueOf(libs.versions.app.build.javaVersion.get())
         sourceCompatibility = currentJavaVersionFromLibs
@@ -73,6 +74,7 @@ android {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar)
     testImplementation(libs.junit)
     implementation(libs.kotlinx.serialization.json)
     api(libs.kotlin.immutable.collections)

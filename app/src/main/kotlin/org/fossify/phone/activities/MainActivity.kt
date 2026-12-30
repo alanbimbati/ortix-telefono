@@ -112,12 +112,13 @@ class MainActivity : SimpleActivity() {
 
     private fun proponiCartellaOrtix() {
         val prefs = Sincronia.prefs(this)
-        if (!isDefaultDialer() || !hasPermission(PERMISSION_READ_CONTACTS) || Sincronia.cartella(this) != null || prefs.getBoolean("proposta-ortix", false)) return
-        prefs.edit().putBoolean("proposta-ortix", true).apply()
+        // al primo avvio e dopo l'aggiornamento, una volta: chi ha già una cartella resta com'è
+        if (!hasPermission(PERMISSION_READ_CONTACTS) || Sincronia.cartella(this) != null || prefs.getBoolean("proposta-ortix-2", false)) return
+        prefs.edit().putBoolean("proposta-ortix-2", true).apply()
         AlertDialog.Builder(this)
             .setTitle("Rubrica nella cartella Ortix")
-            .setMessage("La rubrica va salvata in Ortix/Telefono. Android chiede una volta di scegliere la cartella «Ortix»: se non c'è, creala.")
-            .setPositiveButton("Scegli") { _, _ -> startActivity(Intent(this, SincroniaActivity::class.java).putExtra(SincroniaActivity.PROPONI_ORTIX, true)) }
+            .setMessage("La rubrica va salvata in Ortix/Telefono: da lì si può condividere con un altro dispositivo o con un'altra persona. Te lo chiede una volta.")
+            .setPositiveButton("Continua") { _, _ -> startActivity(Intent(this, SincroniaActivity::class.java).putExtra(SincroniaActivity.PROPONI_ORTIX, true)) }
             .setNegativeButton("Più tardi", null)
             .show()
     }

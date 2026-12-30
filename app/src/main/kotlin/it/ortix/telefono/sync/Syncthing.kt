@@ -29,7 +29,21 @@ object Syncthing {
     // --- la cartella ---
 
     /** Percorso leggibile da Syncthing, per esempio /storage/emulated/0/Sync/Ortix. Null se la cartella non è nella memoria del telefono o sulla scheda. */
-    fun percorso(c: Context): String? = Sincronia.cartella(c)?.let { if (it.authority == ESTERNA) percorso(Sincronia.radiceDocumento(it)) else null }
+    fun percorso(c: Context): String? = Sincronia.cartella(c)?.let { if (it.authority == ESTERNA) percorso(Sincronia.radiceDocumento(it)) else daOrtix(c, it) }
+
+    /** La cartella data da Ortix è un documento suo: il percorso è quello che Ortix ha detto quando l'abbiamo presa. */
+    private fun daOrtix(c: Context, u: Uri) = Sincronia.prefs(c).takeIf { it.getString("uri-ortix", null) == u.toString() }?.getString("percorso-ortix", null)
+
+    /** Vero se alla cartella dei dati si arriva attraverso Ortix: l'accesso finisce se Ortix la toglie. */
+    fun diOrtix(c: Context) = Sincronia.cartella(c).let { it != null && Sincronia.prefs(c).getString("uri-ortix", null) == it.toString() }
+
+    /** Falso se Ortix non ha dato l'accesso: allora resta la scelta di Android. */
+    fun usaCartellaOrtix(c: Context, o: CentroOrtix.Stato): Boolean {
+        val uri = CentroOrtix(c).accesso(o)?.uri ?: return false
+        Sincronia.prefs(c).edit().putString("uri-ortix", uri.toString()).putString("percorso-ortix", o.percorso).commit()
+        Sincronia.scegliCartella(c, uri)
+        return true
+    }
     private fun percorso(id: String): String? {
         val (volume, resto) = id.split(':', limit = 2).takeIf { it.size == 2 } ?: return null
         val radice = when (volume) { "primary" -> "/storage/emulated/0"; "home" -> "/storage/emulated/0/Documents"; else -> "/storage/$volume" }

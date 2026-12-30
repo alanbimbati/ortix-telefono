@@ -1,5 +1,6 @@
 package it.ortix.telefono.ui
 
+import android.os.Build
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -54,6 +55,7 @@ fun StatoCartella(v: Verdetto?, azioni: @Composable RowScope.() -> Unit) {
 
 class SyncthingActivity : BaseComposeActivity() {
     private var quadro by mutableStateOf<Syncthing.Quadro?>(null)
+    private var ortix by mutableStateOf<DatiOrtix?>(null)
     private var occupato by mutableStateOf(false)
     private var messaggio by mutableStateOf<String?>(null)
     private var chiave by mutableStateOf("")
@@ -73,7 +75,10 @@ class SyncthingActivity : BaseComposeActivity() {
     override fun onResume() {
         super.onResume()
         osservatore = centro.osserva { fai {} }
-        fai {}
+        fai {
+            val data = RichiestaOrtix.daPrendere(this, DatiOrtix.leggi(this))
+            if (data != null && Syncthing.usaCartellaOrtix(this, data)) Sincronia.esegui(this)
+        }
     }
 
     override fun onPause() {
@@ -87,6 +92,7 @@ class SyncthingActivity : BaseComposeActivity() {
         occupato = true
         lifecycleScope.launch {
             messaggio = try { withContext(Dispatchers.IO) { azione() }; null } catch (e: ErroreSyncthing) { e.problema.testo } catch (_: Exception) { "Operazione non riuscita." }
+            ortix = withContext(Dispatchers.IO) { DatiOrtix.leggi(this@SyncthingActivity) }
             quadro = withContext(Dispatchers.IO) { Syncthing.quadro(this@SyncthingActivity) }
             occupato = false
         }
@@ -107,7 +113,7 @@ class SyncthingActivity : BaseComposeActivity() {
         withContext(Dispatchers.Main) {
             chiave = ""
             // la chiave non resta negli appunti, dove altre app potrebbero leggerla
-            appunti().run { if (primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.trim() == k) clearPrimaryClip() }
+            appunti().run { if (primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.trim() == k) if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) clearPrimaryClip() else setPrimaryClip(android.content.ClipData.newPlainText("", "")) }
         }
     }
 
@@ -131,24 +137,14 @@ class SyncthingActivity : BaseComposeActivity() {
         val q = quadro
         Schermata("Syncthing", this) {
             item { Box(Modifier.fillMaxWidth().height(4.dp)) { if (occupato) LinearProgressIndicator(Modifier.fillMaxWidth()) } }
-            item { StatoCartella(q?.verdetto) { TextButton({ fai {} }, enabled = !occupato) { Text("Ricontrolla") } } }
+            val parla = ortix?.parlaDiQuesta == true
+            if (!parla) item { StatoCartella(q?.verdetto) { TextButton({ fai {} }, enabled = !occupato) { Text("Ricontrolla") } } }
             // senza chiave il messaggio riguarda la chiave: sta sotto il campo, dove si guarda dopo «Collega»
             if (q?.conChiave != false || !avanzate) messaggio?.let { m -> avviso(m) }
             if (q == null) return@Schermata
 
-            val o = q.ortix
-            if (o != null) {
-                titolo("Con l'app Ortix")
-                if (!o.assegnata) {
-                    testo("Ortix può tenere questa cartella uguale sugli altri dispositivi e dirlo qui, senza chiavi da copiare.")
-                    item { Pulsante("Chiedi la cartella a Ortix") { if (!centro.richiediCartella(this@SyncthingActivity)) toast("Apri Ortix e riprova") } }
-                } else if (!ViaOrtix.stessaCartella(o.percorso, q.percorso)) {
-                    testo("Ortix ha assegnato al Telefono la cartella ${o.percorso}. Usala per la sincronizzazione dei contatti e lo stato arriva da Ortix.")
-                    item { Pulsante("Usa la cartella di Ortix") { scegliOrtix.launch(centro.scelta(o)) } }
-                } else {
-                    testo("Lo stato di questa cartella arriva da Ortix: la chiave non serve.")
-                    item { Pulsante("Condividi la cartella in Ortix") { if (!centro.richiediCondivisione(this@SyncthingActivity)) toast("Questa versione di Ortix non lo sa fare: aprila e condividi da lì") } }
-                }
+            riquadroOrtix(ortix, this@SyncthingActivity) { o ->
+                fai { if (Syncthing.usaCartellaOrtix(this@SyncthingActivity, o)) Sincronia.esegui(this@SyncthingActivity) else withContext(Dispatchers.Main) { scegliOrtix.launch(centro.scelta(o)) } }
             }
             if (!q.viaOrtix) {
                 if (q.installata) item { Pulsante("Apri Syncthing") { Syncthing.app(this@SyncthingActivity)?.let(::apri) } }

@@ -1,5 +1,7 @@
 package it.ortix.telefono.antispam
 
+import androidx.core.app.NotificationCompat
+import android.os.Build
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -41,7 +43,8 @@ class FiltroChiamate : CallScreeningService() {
     }
 
     override fun onScreenCall(chiamata: Call.Details) {
-        if (chiamata.callDirection != Call.Details.DIRECTION_INCOMING) {
+        // Sotto Android 10 non c'è il verso, e il sistema passa di qui solo le chiamate in arrivo.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && chiamata.callDirection != Call.Details.DIRECTION_INCOMING) {
             respondToCall(chiamata, CallResponse.Builder().build())
             return
         }
@@ -84,17 +87,18 @@ class FiltroChiamate : CallScreeningService() {
         when (azione) {
             // la chiamata rifiutata resta nel registro di Android: nulla sparisce di nascosto
             Azione.RIFIUTA -> { setDisallowCall(true); setRejectCall(true); setSkipNotification(true) }
-            Azione.SILENZIA -> setSilenceCall(true)
+            // sotto Android 10 non si può silenziare: la chiamata squilla, mai rifiutata al posto di silenziata
+            Azione.SILENZIA -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setSilenceCall(true)
             Azione.SEGNALA, Azione.CONSENTI -> Unit
         }
     }.build()
 
     private fun avvisa(numero: String?, d: Decisione) {
         val gestore = getSystemService(NotificationManager::class.java)
-        gestore.createNotificationChannel(NotificationChannel(CANALE, "Chiamate bloccate", NotificationManager.IMPORTANCE_LOW))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) gestore.createNotificationChannel(NotificationChannel(CANALE, "Chiamate bloccate", NotificationManager.IMPORTANCE_LOW))
         val apri = PendingIntent.getActivity(this, 7, Intent(this, SpamActivity::class.java).putExtra(SpamActivity.REGISTRO, true),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        gestore.notify(700, android.app.Notification.Builder(this, CANALE).setSmallIcon(R.drawable.ic_phone_down_vector)
+        gestore.notify(700, NotificationCompat.Builder(this, CANALE).setSmallIcon(R.drawable.ic_phone_down_vector)
             .setContentTitle("Chiamata bloccata: ${numero ?: "numero nascosto"}")
             .setContentText(listOf(d.motivo.testo, d.dettaglio).filter { it.isNotBlank() }.joinToString(" · "))
             .setContentIntent(apri).setAutoCancel(true).build())

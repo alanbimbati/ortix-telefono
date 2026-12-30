@@ -66,6 +66,7 @@ fun Context.areMultipleSIMsAvailable(): Boolean {
     }
 }
 
+@android.annotation.SuppressLint("MissingPermission") // lo può chiamare il telefono predefinito
 fun Context.clearMissedCalls() {
     ensureBackgroundThread {
         try {

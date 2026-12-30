@@ -1,5 +1,6 @@
 package org.fossify.phone.helpers
 
+import org.fossify.commons.helpers.isOreoPlus
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -98,7 +99,8 @@ class CallNotificationManager(private val context: Context) {
                 }
             }
 
-            val builder = Notification.Builder(context, channelId)
+            @Suppress("DEPRECATION") // sotto Android 8 non ci sono canali
+            val builder = (if (isOreoPlus()) Notification.Builder(context, channelId) else Notification.Builder(context).setPriority(if (isHighPriority) Notification.PRIORITY_MAX else Notification.PRIORITY_DEFAULT))
                 .setSmallIcon(R.drawable.ic_phone_vector)
                 .setContentIntent(openAppPendingIntent)
                 .setCategory(Notification.CATEGORY_CALL)
@@ -121,6 +123,7 @@ class CallNotificationManager(private val context: Context) {
     }
 
     fun createNotificationChannel(isHighPriority: Boolean, channelId: String) {
+        if (!isOreoPlus()) return
         val name = if (isHighPriority) {
             context.getString(R.string.call_notification_channel_high_priority)
         } else {

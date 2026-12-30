@@ -12,6 +12,7 @@ android {
     buildFeatures { viewBinding = true }
     sourceSets { getByName("main").java.directories.add("src/main/kotlin") }
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true // java.time e Base64 su Android 7
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -21,6 +22,7 @@ android {
 tasks.withType<KotlinCompile> { compilerOptions.jvmTarget.set(JvmTarget.JVM_17) }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar)
     implementation(project(":commons"))
     implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.autofit.text.view)

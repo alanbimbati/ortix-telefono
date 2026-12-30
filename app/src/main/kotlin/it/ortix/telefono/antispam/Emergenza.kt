@@ -1,5 +1,7 @@
 package it.ortix.telefono.antispam
 
+import android.os.Build
+import android.telephony.PhoneNumberUtils
 import android.content.Context
 import android.telephony.TelephonyManager
 import it.ortix.telefono.nucleo.Numeri
@@ -13,7 +15,8 @@ object Emergenza {
         if (numero.isNullOrBlank()) return false
         if (Numeri.emergenza(numero)) return true
         return runCatching {
-            contesto.getSystemService(TelephonyManager::class.java).isEmergencyNumber(Numeri.pulisci(numero))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) contesto.getSystemService(TelephonyManager::class.java).isEmergencyNumber(Numeri.pulisci(numero))
+            else @Suppress("DEPRECATION") PhoneNumberUtils.isEmergencyNumber(Numeri.pulisci(numero))
         }.getOrDefault(false)
     }
 
